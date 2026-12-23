@@ -753,11 +753,35 @@ class LightRig:
         return [o for o, _ in self.parts]
 
 
+def save(s, actors):
+    """Keep the finished scene as a .blend that opens looking through the shot's camera."""
+    sc = bpy.context.scene
+    sc.name = "shot {}".format(s["id"])
+    sc.frame_start, sc.frame_end = 0, s["frames"] - 1
+    sc.frame_set(0)
+    for name, a in actors.items():
+        a.root.name, a.hips.name, a.head.name = name, name + " body", name + " head"
+        for side, arm, leg in zip(("right", "left"), a.arms, a.legs):
+            arm.name, leg.name = "{} {} arm".format(name, side), "{} {} leg".format(name, side)
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                space = area.spaces.active
+                space.region_3d.view_perspective = "CAMERA"
+                space.shading.type = "MATERIAL"
+                space.shading.use_scene_lights = space.shading.use_scene_world = True
+                space.overlay.show_extras = space.overlay.show_relationship_lines = False
+    bpy.ops.wm.save_as_mainfile(filepath=s["save"], compress=True)
+    print("SAVED", s["save"], flush=True)
+
+
 # ---------- one shot ----------
 def shoot(s, job):
     global MATS
     MATS = {}
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.read_factory_settings(use_empty=not s.get("save"))
+    for o in list(bpy.data.objects):  # the normal start-up scene, needed for saving, comes with a cube
+        bpy.data.objects.remove(o)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     sc = bpy.context.scene
     light, place = s.get("light", "day"), s.get("place", "town")
@@ -812,6 +836,9 @@ def shoot(s, job):
                 o.location.z = -.02 - 2 * q
                 o.keyframe_insert("scale", frame=i)
                 o.keyframe_insert("location", frame=i)
+    if s.get("save"):
+        save(s, actors)
+        return
     os.makedirs(s["dir"], exist_ok=True)
     for i in picks:
         out = os.path.join(s["dir"], "{:04d}.jpg".format(i))

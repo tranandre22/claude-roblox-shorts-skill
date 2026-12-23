@@ -4,6 +4,7 @@
   .venv/bin/python scripts/make.py projects/<name> --check   story and timing report only (needs the voice)
   .venv/bin/python scripts/make.py projects/<name> --draft   small stills of every shot -> draft.jpg
   .venv/bin/python scripts/make.py projects/<name>           full render -> <name>.mp4
+  .venv/bin/python scripts/make.py projects/<name> --open 8  open one shot in the Blender app (number from 0, or words from it)
 
 Only new or changed shots are rendered again. Voice takes are cached, so they cost credits once.
 """
@@ -155,6 +156,36 @@ def render(plan, folder, size, samples, draft, redo=None):
     print("rendered {} shots, {} frames in {:.0f} s".format(len(jobs), frames, time.time() - t))
 
 
+def open_shot(plan, folder, which):
+    """Save one shot as a .blend and open it in its own Blender window."""
+    if not BLENDER:
+        die("Blender not found")
+    says = [re.sub(r"[^a-z' ]", "", s["say"].lower()) for s in plan["shots"]]
+    if which.isdigit():
+        hits = [int(which)] if int(which) < len(says) else []
+    else:
+        hits = [i for i, t in enumerate(says) if re.sub(r"[^a-z' ]", "", which.lower()) in t]
+    if len(hits) != 1:
+        die("'{}' matches {} shots. Shots:\n{}".format(which, len(hits), "\n".join(
+            "  {:>2}  {}".format(i, s["say"]) for i, s in enumerate(plan["shots"]))))
+    i, s = hits[0], plan["shots"][hits[0]]
+    path = os.path.join(os.path.abspath(folder), "shot{:02d}.blend".format(i))
+    job = path[:-6] + ".json"
+    spec = {k: v for k, v in s.items() if k in ("light", "place", "cast", "cam", "fx", "frames")}
+    json.dump({"size": [1080, 1920], "samples": 16, "shots": [dict(spec, id=i, save=path)]}, open(job, "w"))
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.join(ROOT, "scripts/stage.py"),
+                        "--", job], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    os.remove(job)
+    if r.returncode or "SAVED" not in r.stdout:
+        die("could not save the shot\n" + r.stdout[-1500:])
+    print("shot {}: \"{}\" saved as {}".format(i, s["say"], path))
+    if sys.platform == "darwin" and ".app/" in BLENDER:  # -n: a new window, so other open Blender work is untouched
+        subprocess.run(["open", "-n", "-a", BLENDER.split(".app/")[0] + ".app", "--args", path], check=True)
+    else:
+        subprocess.Popen([BLENDER, path], start_new_session=True)
+    print("opening in Blender: press Space to play")
+
+
 def sheet(plan, folder):
     files = [os.path.join(s["dir"], "{:04d}.jpg".format(p)) for s in plan["shots"] for p in s["picks"]]
     cols = 9 if len(files) <= 36 else 12
@@ -280,6 +311,7 @@ def main():
     p.add_argument("--check", action="store_true")
     p.add_argument("--draft", action="store_true")
     p.add_argument("--redo", help="after a library change, re-render only these shots, e.g. 0,12")
+    p.add_argument("--open", metavar="SHOT", help="save one shot as a .blend and open it in Blender")
     a = p.parse_args()
     folder = os.path.abspath(a.folder)
     plan = json.load(open(os.path.join(folder, "plan.json")))
@@ -287,6 +319,9 @@ def main():
     info, words, total = timeline(plan, folder)
     report(plan, words, total, info)
     if a.check:
+        return
+    if a.open:
+        open_shot(plan, folder, a.open)
         return
     size, samples = ([360, 640], 12) if a.draft else ([810, 1440], 16)  # scaled up in assemble()
     render(plan, folder, size, samples, a.draft, None if a.redo is None else [int(x) for x in a.redo.split(",") if x])

@@ -18,6 +18,8 @@ All commands run from this folder with `.venv/bin/python`. New computer: run `se
 
 Changing one shot re-renders only that shot, unless its new wording shifts the narration. Changing `stage.py` or `cast.json` re-renders everything.
 
+To let the user look around a scene: `scripts/make.py projects/<name> --open <shot number from 0, or words from it>` saves it as a `.blend` and opens it in its own Blender window. It is a copy for looking: edits there never reach the video, so turn what they want changed into a plan, `cast.json` or `stage.py` change.
+
 ## Rules
 - Original characters, names, plots and lines only. Never imitate a specific channel's character, a real person, or a Roblox logo.
 - Audience is everyone, not young children. The narrator is set in `scripts/voice.py`; do not change it unasked.
