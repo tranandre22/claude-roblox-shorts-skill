@@ -1,0 +1,9 @@
+{
+ "hero":   {"skin": "#E8B088", "shirt": "#1F8A8C", "pants": "#2B3350", "shoes": "#F2EFE6", "hair": "#3A2218", "style": "messy", "iris": "#2E7D6B", "scarf": true, "hood": true, "trim": "#176E70"},
+ "sister": {"skin": "#F0BD96", "shirt": "#F2B51D", "pants": "#7A4A2A", "shoes": "#C8372D", "hair": "#3A2218", "style": "pigtails", "iris": "#2E7D6B", "size": 0.74, "ties": "#D42A2A", "hood": true, "trim": "#D9971A"},
+ "mayor":  {"skin": "#D9A98C", "shirt": "#2A1E38", "pants": "#17131F", "shoes": "#0E0C12", "hair": "#C9C4BC", "style": "tophat", "iris": "#7A1F2B", "size": 1.2, "coat": true, "vest": "#7B2335", "moustache": true},
+ "baker":  {"skin": "#C98A62", "shirt": "#EDE6D8", "pants": "#6B4A36", "shoes": "#3B2A20", "hair": "#1E1512", "style": "short", "iris": "#4A2E1C", "apron": "#B5532E"},
+ "smith":  {"skin": "#8A5A3C", "shirt": "#A4402E", "pants": "#3A3A40", "shoes": "#1E1A18", "hair": "#15100E", "style": "short", "iris": "#3A2416", "size": 1.08, "apron": "#4A3626"},
+ "florist":{"skin": "#F1C6A5", "shirt": "#8E5BB5", "pants": "#40305A", "shoes": "#2B2038", "hair": "#B5522A", "style": "bun", "iris": "#4F7F3A"},
+ "farmer": {"skin": "#DDA37C", "shirt": "#5B8F3C", "pants": "#3E5C8A", "shoes": "#4A3526", "hair": "#D9A441", "style": "messy", "iris": "#3C6FA0"}
+}

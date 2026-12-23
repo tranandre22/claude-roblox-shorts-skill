@@ -11,3 +11,4 @@ voice_samples/
 *.ogg
 *.flac
 *.mp4
+.cache/

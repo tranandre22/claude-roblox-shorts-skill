@@ -1,0 +1,57 @@
+{
+ "bell_toll": {
+  "prompt": "single deep old town bell toll, close, long metallic ring, no music",
+  "seconds": 3.5,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "heartbeat": {
+  "prompt": "tense slow deep heartbeat, close, no music",
+  "seconds": 2.5,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "hit": {
+  "prompt": "short deep cinematic impact thud, punchy, dry",
+  "seconds": 1.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "music_tense": {
+  "prompt": "dark whimsical mystery underscore, music box, low strings pulse, steady tempo, no vocals, instrumental loop",
+  "seconds": 22.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "music_warm": {
+  "prompt": "warm emotional piano and soft strings, hopeful, gentle, no vocals, instrumental",
+  "seconds": 14.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "rumble": {
+  "prompt": "buildings crumbling into dust, deep magical rumble rising",
+  "seconds": 3.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "run": {
+  "prompt": "fast running footsteps on cobblestone, close, no music",
+  "seconds": 1.5,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "sneeze": {
+  "prompt": "one cute small child sneeze, achoo, close, dry, no music",
+  "seconds": 1.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "steps": {
+  "prompt": "slow heavy boot footsteps on cobblestone, close, no music",
+  "seconds": 2.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "vanish": {
+  "prompt": "magical disappearance poof, airy shimmer burst, quick",
+  "seconds": 1.5,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "whoosh": {
+  "prompt": "fast air whoosh transition, clean",
+  "seconds": 0.8,
+  "source": "ElevenLabs sound effects, paid plan"
+ }
+}

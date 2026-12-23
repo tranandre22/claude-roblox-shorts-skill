@@ -77,16 +77,11 @@ def blender():
 
 
 def voices():
-    hub = os.environ.get("HF_HUB_CACHE") or os.path.join(
-        os.environ.get("HF_HOME") or os.path.expanduser("~/.cache/huggingface"), "hub")
-    snap = os.path.join(hub, "models--hexgrad--Kokoro-82M", "snapshots", "*")
-    model = glob.glob(os.path.join(snap, "kokoro-v1_0.pth"))
-    count = len(glob.glob(os.path.join(snap, "voices", "*.pt")))
-    code, _ = venv("import importlib.util as u,sys;"
-                   "sys.exit(not all(map(u.find_spec,('kokoro','soundfile','en_core_web_sm'))))")
-    good = code == 0 and model and count
-    return "Kokoro, {} voices".format(count) if good else "incomplete", \
-        OK if good else MISSING, "install kokoro and download its model"
+    path = os.path.join(os.path.dirname(LIBRARY), ".env")
+    text = open(path).read() if os.path.exists(path) else ""
+    good = bool(os.environ.get("ELEVENLABS_API_KEY")) or bool(re.search(r"ELEVENLABS_API_KEY\s*=\s*\S+", text))
+    return "ElevenLabs key saved" if good else "no key", OK if good else MISSING, \
+        "add ELEVENLABS_API_KEY=... to .env"
 
 
 def git():
@@ -96,12 +91,25 @@ def git():
         OK if code == 0 else MISSING, "install Apple Command Line Tools; if already installed, move the old folder aside first"
 
 
-def assets(folder, extensions):
-    def check():
-        n = sum(name.lower().endswith(extensions)
-                for _, _, names in os.walk(os.path.join(LIBRARY, folder)) for name in names)
-        return "{} files".format(n), OK if n else TODO, "add to library/{}/".format(folder)
-    return check
+def characters():
+    try:
+        with open(os.path.join(LIBRARY, "characters", "cast.json")) as f:
+            n = len(json.load(f))
+    except (OSError, ValueError):
+        return "cast.json unreadable", MISSING, "restore library/characters/cast.json"
+    return "{} in cast".format(n), OK if n else TODO, "add to cast.json"
+
+
+def sounds():
+    folder = os.path.join(LIBRARY, "sounds")
+    try:
+        with open(os.path.join(folder, "index.json")) as f:
+            names = list(json.load(f))
+    except (OSError, ValueError):
+        names = []
+    here = sum(os.path.exists(os.path.join(folder, n + ".mp3")) for n in names)
+    return "{} of {}".format(here, len(names)), OK if names and here == len(names) else TODO, \
+        "run scripts/sfx.py --missing (uses ElevenLabs credits)"
 
 
 CHECKS = [
@@ -109,13 +117,10 @@ CHECKS = [
     ("python", python),
     ("ffmpeg", ffmpeg),
     ("blender", blender),
-    ("voices", voices),
+    ("voice", voices),
     ("git", git),
-    ("characters", assets("characters", (".blend",))),
-    ("animations", assets("animations", (".blend",))),
-    ("sets", assets("sets", (".blend",))),
-    ("props", assets("props", (".blend",))),
-    ("sound effects", assets("sounds", (".wav", ".mp3", ".ogg", ".flac"))),
+    ("characters", characters),
+    ("sounds", sounds),
 ]
 
 

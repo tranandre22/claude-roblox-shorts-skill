@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""Turn projects/<name>/plan.json into a finished Short.
+
+  .venv/bin/python scripts/make.py projects/<name> --check   story and timing report only (needs the voice)
+  .venv/bin/python scripts/make.py projects/<name> --draft   small stills of every shot -> draft.jpg
+  .venv/bin/python scripts/make.py projects/<name>           full render -> <name>.mp4
+
+Only new or changed shots are rendered again. Voice takes are cached, so they cost credits once.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+
+import imageio_ffmpeg
+import numpy as np
+
+import voice
+
+ROOT, FPS, RATE = voice.ROOT, 30, 48000
+FF = imageio_ffmpeg.get_ffmpeg_exe()
+PARTS = ["hook", "exposition", "rising", "climax", "resolution"]
+BLENDER = next((p for p in (os.environ.get("BLENDER", ""), shutil.which("blender") or "",
+                            "/Applications/Blender.app/Contents/MacOS/Blender") if p and os.path.exists(p)), None)
+
+
+def die(msg):
+    sys.exit("STOP: " + msg)
+
+
+def spoken(text):
+    return [w for w in re.sub(r"\[[^\]]*\]", " ", text).split()]
+
+
+def validate(plan):
+    beats = [s.get("beat") for s in plan["shots"]]
+    order = [b for i, b in enumerate(beats) if i == 0 or b != beats[i - 1]]
+    if order != PARTS:
+        die("story parts must appear once each, in the order {}; found {}".format(PARTS, order))
+    for key in ("rule", "twist"):
+        if not plan.get(key):
+            die("the plan needs a '{}'".format(key))
+    if len(plan.get("clues", [])) < 2:
+        die("plant at least 2 clues for the twist")
+    cast = json.load(open(os.path.join(ROOT, "library/characters/cast.json")))
+    for i, s in enumerate(plan["shots"]):
+        if not spoken(s.get("say", "")):
+            die("shot {} has no words".format(i))
+        for who in s.get("cast", {}):
+            if who.split("#")[0] not in cast:
+                die("shot {}: unknown character '{}'".format(i, who))
+        for name, *_ in s.get("sfx", []):
+            if not os.path.exists(sound(name)):
+                die("shot {}: sound '{}' is not in the library; add it with sfx.py".format(i, name))
+
+
+def sound(name):
+    return os.path.join(ROOT, "library", "sounds", name + ".mp3")
+
+
+def timeline(plan, folder):
+    text = " ".join(s["say"] for s in plan["shots"]).replace("*", "")
+    info = voice.make(text, os.path.join(folder, "voice"), **plan.get("voice", {}))
+    timed = json.load(open(os.path.join(folder, "voice.words.json")))
+    words, inside = [], False
+    for w, a, b in timed:
+        inside = inside or w.startswith("[")
+        if not inside:
+            words.append([w, a, b])
+        if "]" in w:
+            inside = False
+    marked = [w for s in plan["shots"] for w in spoken(s["say"])]
+    if len(marked) != len(words):
+        die("voice returned {} words, plan has {}".format(len(words), len(marked)))
+    total, k, cuts = words[-1][2] + plan.get("tail", .8), 0, []
+    for s in plan["shots"]:
+        cuts.append(0 if k == 0 else round((words[k][1] - .04) * FPS))
+        k += len(spoken(s["say"]))
+    ends = cuts[1:] + [round(total * FPS)]
+    for s, a, b in zip(plan["shots"], cuts, ends):
+        if b - a < 6:
+            die("shot '{}' lasts under 0.2 s; give it more words".format(s["say"]))
+        s["start"], s["frames"] = a, b - a
+    return info, [[w[0], w[1], w[2], "*" in m] for w, m in zip(words, marked)], ends[-1]
+
+
+def report(plan, words, total, info):
+    lens = [s["frames"] / FPS for s in plan["shots"]]
+    text = " ".join(s["say"] for s in plan["shots"]).replace("*", "")
+    sent = [len(x.split()) for x in re.split(r"[.?!]+\s", text) if x.strip()]
+    secs = total / FPS
+    print("length {:.1f} s | {} shots, median {:.2f} s, longest {:.2f} s | {:.0f} cuts/min (studied: 30-55)".format(
+        secs, len(lens), statistics.median(lens), max(lens), (len(lens) - 1) / secs * 60))
+    print("{} words, {} wpm (studied: 258-283) | sentences: median {} words, longest {} | credits used {}".format(
+        len(words), info["wpm"], statistics.median(sent), max(sent), info["credits"]))
+    for part in PARTS:
+        ss = [s for s in plan["shots"] if s["beat"] == part]
+        print("  {:<11}{:>4.0f}% -{:>4.0f}%".format(part, ss[0]["start"] / total * 100, (ss[-1]["start"] + ss[-1]["frames"]) / total * 100))
+    if lens[0] > 2.5:
+        print("  note: first cut is later than 2.5 s")
+    if max(lens) > 4:
+        print("  note: a shot is longer than 4 s; split it")
+
+
+def render(plan, folder, size, samples, draft, redo=None):
+    if not BLENDER:
+        die("Blender not found")
+    code = b"".join(open(os.path.join(ROOT, p), "rb").read() for p in ("scripts/stage.py", "library/characters/cast.json"))
+    jobs, memo = [], os.path.join(folder, "frames", "last.json")
+    last = json.load(open(memo)) if os.path.exists(memo) else {}
+    for i, s in enumerate(plan["shots"]):
+        spec = {k: v for k, v in s.items() if k in ("light", "place", "cast", "cam", "fx", "frames")}
+        tag = hashlib.sha256(code + json.dumps([spec, size, samples, draft], sort_keys=True).encode()).hexdigest()[:12]
+        s["dir"] = os.path.join(os.path.abspath(folder), "frames", tag)
+        plain = hashlib.sha256(json.dumps([spec, size, samples, draft], sort_keys=True).encode()).hexdigest()[:12]
+        if redo is not None and i not in redo and plain in last:
+            s["dir"] = last[plain]  # library changed, but this shot was not listed: keep its frames
+        last[plain] = s["dir"]
+        spec.update(id=i, dir=s["dir"])
+        if draft:
+            spec["picks"] = sorted({int(s["frames"] * .15), int(s["frames"] * .9)})
+            s["picks"] = spec["picks"]
+            done = all(os.path.exists(os.path.join(s["dir"], "{:04d}.jpg".format(p))) for p in spec["picks"])
+        else:
+            done = os.path.exists(os.path.join(s["dir"], "done"))
+        if not done:
+            jobs.append(spec)
+    if not jobs:
+        print("all shots already rendered")
+        json.dump(last, open(memo, "w"))
+        return
+    n = min(2, len(jobs))  # the graphics chip is the limit; more than 2 is not faster
+    piles = [[] for _ in range(n)]
+    for j in sorted(jobs, key=lambda j: -j["frames"]):
+        min(piles, key=lambda p: sum(x["frames"] for x in p)).append(j)
+    t, procs = time.time(), []
+    for k, pile in enumerate(piles):
+        path = os.path.join(folder, "job{}.json".format(k))
+        json.dump({"size": size, "samples": samples, "shots": pile}, open(path, "w"))
+        log = open(os.path.join(folder, "render{}.log".format(k)), "w")
+        procs.append((subprocess.Popen([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P",
+                                        os.path.join(ROOT, "scripts/stage.py"), "--", path], stdout=log, stderr=log), log.name))
+    failed = [name for p, name in procs if p.wait() != 0]
+    if failed:
+        print(open(failed[0]).read()[-1500:])
+        die("rendering failed, see " + ", ".join(failed))
+    json.dump(last, open(memo, "w"))
+    frames = sum(len(j.get("picks", range(j["frames"]))) for j in jobs)
+    print("rendered {} shots, {} frames in {:.0f} s".format(len(jobs), frames, time.time() - t))
+
+
+def sheet(plan, folder):
+    files = [os.path.join(s["dir"], "{:04d}.jpg".format(p)) for s in plan["shots"] for p in s["picks"]]
+    cols = 9 if len(files) <= 36 else 12
+    args = [x for f in files for x in ("-i", f)]
+    w = 200
+    chain = "".join("[{}]scale={}:-2,setsar=1[a{}];".format(i, w, i) for i in range(len(files)))
+    pos = "|".join("{}_{}".format((i % cols) * w, (i // cols) * int(w * 16 / 9 + 1) // 2 * 2) for i in range(len(files)))
+    out = os.path.join(folder, "draft.jpg")
+    subprocess.run([FF, "-y", "-v", "error", *args, "-filter_complex", chain + "".join("[a{}]".format(i) for i in range(len(files)))
+                    + "xstack=inputs={}:layout={}:fill=black".format(len(files), pos), "-frames:v", "1", "-q:v", "3", out], check=True)
+    print("two stills per shot, in order, {} per row: {}".format(cols, out))
+
+
+def captions(words, total, folder):
+    def stamp(t):
+        return "{}:{:02d}:{:05.2f}".format(int(t // 3600), int(t // 60 % 60), t % 60)
+    head = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,"
+            "BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n"
+            "Style: w,Arial Rounded MT Bold,124,&H00FFFFFF,&H00100C0A,&H80000000,0,1,9,3,5,40,40,0,1\n"
+            "[Events]\nFormat: Layer,Start,End,Style,Text\n")
+    rows = []
+    for i, (w, a, b, key) in enumerate(words):
+        end = words[i + 1][1] if i + 1 < len(words) else total / FPS
+        end = min(end, b + .45)
+        clean = w.strip(".,;:!\"“”") or w
+        clean = clean if clean in ("I",) or clean.startswith("I'") else clean.lower()
+        color = "\\c&H3CD8FF&" if key else ""
+        rows.append("Dialogue: 0,{},{},w,{{\\pos(540,1265)\\fscx82\\fscy82\\t(0,70,\\fscx100\\fscy100){}}}{}".format(stamp(a), stamp(end), color, clean))
+    path = os.path.join(folder, "captions.ass")
+    open(path, "w").write(head + "\n".join(rows) + "\n")
+    return path
+
+
+def load(path):
+    raw = subprocess.run([FF, "-v", "error", "-i", path, "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"], check=True, stdout=subprocess.PIPE).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
+
+
+def mix(plan, total, folder):
+    n = int(total / FPS * RATE)
+    out = np.zeros((n, 2), np.float32)
+
+    def lay(a, at, gain):
+        i = int(at * RATE)
+        a = a[:max(0, n - i)]
+        out[i:i + len(a)] += a * 10 ** (gain / 20)
+
+    for s in plan["shots"]:
+        for name, u, gain in s.get("sfx", []):
+            a = load(sound(name))
+            a /= np.abs(a).max() + 1e-9
+            loud = np.abs(a).max(1) > .02
+            a = a[loud.argmax():]  # skip silence so the hit lands on time
+            lay(a, (s["start"] + u * s["frames"]) / FPS, gain - 12)
+    for name, first, last in plan.get("music", []):
+        a = load(sound("music_" + name))
+        a *= 10 ** (-31 / 20) / (np.sqrt((a ** 2).mean()) + 1e-9)
+        t0 = plan["shots"][first]["start"] / FPS
+        t1 = (plan["shots"][last]["start"] + plan["shots"][last]["frames"]) / FPS
+        want = int((t1 - t0) * RATE)
+        fade = int(.4 * RATE)
+        while len(a) < want:  # loop with a crossfade
+            r = np.linspace(0, 1, fade)[:, None]
+            a = np.concatenate([a[:-fade], a[-fade:] * (1 - r) + a[:fade] * r, a[fade:]])
+        a = a[:want].copy()
+        a[:fade // 4] *= np.linspace(0, 1, fade // 4)[:, None]
+        a[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        lay(a, t0, plan.get("music_gain", 0))
+    # effects and music dip while the narrator speaks: fast down, slow back up
+    talk = load(os.path.join(folder, "voice.wav"))[:n]
+    hop = RATE // 100
+    level = np.abs(np.pad(talk[:, 0], (0, n - len(talk) + hop))[:(n // hop + 1) * hop]).reshape(-1, hop).max(1)
+    duck, g = np.zeros(len(level)), 0.0
+    for i in range(len(level)):
+        want = 1.0 if level[i:i + 4].max() > .03 else 0.0  # looks 40 ms ahead
+        g += (want - g) * (.5 if want > g else .06)
+        duck[i] = g
+    gain = 10 ** (-plan.get("duck", 8) * np.interp(np.arange(n), np.arange(len(duck)) * hop, duck) / 20)
+    out *= gain[:, None].astype(np.float32)
+    out[:len(talk)] += talk
+    path = os.path.join(folder, "mix.wav")
+    subprocess.run([FF, "-y", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", "-af",
+                    "alimiter=limit=0.8:level=0,loudnorm=I=-16:TP=-1.5:LRA=9", "-ar", str(RATE), path], input=out.tobytes(), check=True)
+    return path
+
+
+def assemble(plan, words, total, folder):
+    seq = os.path.join(folder, "sequence")
+    shutil.rmtree(seq, ignore_errors=True)
+    os.makedirs(seq)
+    k = 0
+    for s in plan["shots"]:
+        for i in range(s["frames"]):
+            os.symlink(os.path.join(s["dir"], "{:04d}.jpg".format(i)), os.path.join(seq, "{:05d}.jpg".format(k)))
+            k += 1
+    subs, audio = captions(words, total, folder), mix(plan, total, folder)
+    w, h = 1080, 1920
+    chain = ("[0:v]scale={}:{}:flags=lanczos,format=gbrp,split[a][b];[b]lutrgb=r='clip((val-175)*3,0,255)':g='clip((val-175)*3,0,255)':b='clip((val-175)*3,0,255)',"
+             "scale=iw/4:-2,gblur=sigma=9,scale={}:{}[g];[a][g]blend=all_mode=screen:all_opacity=0.28,"
+             "scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,eq=contrast=1.05:saturation=1.12,vignette=PI/11[v0]").format(w, h, w, h)
+    last, n = "v0", 0
+    for s in plan["shots"]:
+        d = s["frames"] / FPS
+        if s.get("flash"):
+            n += 1
+            f = "fade=t=in:st={:.3f}:d={:.3f}:alpha=1".format(d * .55, d * .4) if s["flash"] == "out" else "fade=t=out:st=0.05:d=0.6:alpha=1"
+            chain += ";color=white:s={}x{}:r={}:d={:.3f},format=yuva420p,{},setpts=PTS+{:.4f}/TB[f{}];[{}][f{}]overlay=eof_action=pass[v{}]".format(
+                w, h, FPS, d, f, s["start"] / FPS, n, last, n, n)
+            last = "v{}".format(n)
+    chain += ";[{}]ass={},format=yuv420p[v]".format(last, os.path.basename(subs))
+    out = os.path.abspath(os.path.join(folder, os.path.basename(os.path.abspath(folder)) + ".mp4"))
+    subprocess.run([FF, "-y", "-v", "error", "-framerate", str(FPS), "-i", "sequence/%05d.jpg", "-i", os.path.basename(audio),
+                    "-filter_complex", chain, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+                    "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", "{:.3f}".format(total / FPS), out], check=True, cwd=folder)
+    shutil.rmtree(seq)
+    print("finished: {} ({:.1f} MB)".format(out, os.path.getsize(out) / 1e6))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("folder")
+    p.add_argument("--check", action="store_true")
+    p.add_argument("--draft", action="store_true")
+    p.add_argument("--redo", help="after a library change, re-render only these shots, e.g. 0,12")
+    a = p.parse_args()
+    folder = os.path.abspath(a.folder)
+    plan = json.load(open(os.path.join(folder, "plan.json")))
+    validate(plan)
+    info, words, total = timeline(plan, folder)
+    report(plan, words, total, info)
+    if a.check:
+        return
+    size, samples = ([360, 640], 12) if a.draft else ([810, 1440], 16)  # scaled up in assemble()
+    render(plan, folder, size, samples, a.draft, None if a.redo is None else [int(x) for x in a.redo.split(",") if x])
+    if a.draft:
+        sheet(plan, folder)
+    else:
+        assemble(plan, words, total, folder)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,2 @@
-# Python 3.12, Apple Silicon. Install: uv pip install --python .venv/bin/python -r setup/requirements.txt
-kokoro>=0.9.4
-torch<2.9  # newer releases drop torch.jit.script, which Kokoro's text library needs
-soundfile
+numpy
 imageio-ffmpeg
-en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
