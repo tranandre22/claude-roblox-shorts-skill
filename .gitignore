@@ -1,0 +1,13 @@
+.venv/
+.env
+.DS_Store
+__pycache__/
+projects/
+voice_samples/
+*.blend
+*.blend1
+*.wav
+*.mp3
+*.ogg
+*.flac
+*.mp4
