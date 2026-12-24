@@ -11,7 +11,7 @@ import random
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from face import EYE_Z, Face
+from face import EYE_Z, Face, Pictures
 from hair import hair
 from shapes import empty, mat
 from wardrobe import HATS, PIECES
@@ -324,7 +324,7 @@ class Actor:
             if kind not in PIECES:
                 raise SystemExit("Unknown clothing piece: " + kind)
             PIECES[kind](self, opts[0] if opts else {})
-        self.face = Face(self.socket["Head"], self.spec, cfg["faces"])
+        self.face = (Pictures if "picture" in cfg["faces"][0][0] else Face)(self.socket["Head"], self.spec, cfg["faces"])
         self.others = others or {}
         self.track = None
         self.visible = None

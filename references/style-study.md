@@ -81,7 +81,7 @@ Superseded: the user found our version of this too detailed. See the next sectio
 
 ## Hair and faces the user wants (3 pictures, 2026-12-23) - the house look now
 - Hair: one flat color with soft gradients; a big smooth shell off the head; bangs cut into a few large uneven triangles; a few chunky curved spikes and a loose tuft; the back hangs behind the face with a zigzag edge.
-- Faces: solid black irises touching the lid, one white dot or none, thick lid tapering into a wing, thin tilted brows, tiny mouths, no lower outline.
+- Faces: solid black irises touching the lid, one white dot or none, thick lid tapering into a wing, thin tilted brows, tiny mouths, no lower outline. Replaced by the eye sheets the user made (see characters.md).
 - Share of head size: eye about 27% wide (38% with lashes), 28% high when shy and 10% when mean; eye centers 44% of the head's width apart and 38% up from the chin; mouth 14% up. Read by hand, about +/-10%.
 
 ## Limits

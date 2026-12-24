@@ -15,10 +15,11 @@
 - Comic faces (startled, blank, pout) in a sad or tense shot make it a joke: use shock, scared, sad.
 - The user prefers one travelling camera with motion blur over many cuts (2026-12-23). It is the default.
 - Hair, two rejections: hugging the skull looked flat; many painted strands looked too detailed. What they asked for is low-poly, big, puffy, few pieces. Volume comes from distance off the head and a cut outline, not from detail.
-- Faces, one rejection: colored, glowing irises. Black eyes with one white dot, thin brows, tiny mouths.
+- Faces: the user first rejected colored, glowing irises drawn by code, then made and chose their own gold and charcoal eye sheets. Use their pictures; do not redraw the style.
 - Hollow hair shells: split both layers' panels along the same diagonal, or the inner one pokes through as dark slits. Start spikes under the surface.
 - When the eyes move or grow, check glasses, goggles and painted face marks (freckles, scar) too.
 - When the camera whips to someone else the lights move with it (automatic); before that, faces went dark.
 - A person who vanishes leaves an empty frame: have the camera end where a reaction is visible.
 - In a shot with several framings, keep people's heads turned towards where the camera will be, not where it starts.
 - With a hat on, hair starts under the brim and a parting is held below it (`shell` does this); check hats after any change to a fringe.
+- Cutting drawn eyes from a sheet: check them on dark skin; leftover light rims only show there. Tears, sweat and sparkles must stay within .42 of the face's middle or hair hides them.

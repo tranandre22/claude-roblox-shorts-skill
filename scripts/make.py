@@ -73,7 +73,7 @@ def validate(plan):
             for a in [cfg.get("act", "idle")] + [x[0] for x in then]:
                 if a not in lib.acts():
                     die("shot {}: unknown act '{}'. Use: {}".format(i, a, ", ".join(lib.acts())))
-            lib.face_steps(cfg)
+            lib.face_steps(cfg, cast[who.split("#")[0]].get("eyes"))
         for x, key in cues(s):
             if isinstance(x.get(key) if isinstance(x, dict) else x[key], str):
                 cue_index(s, x[key])
@@ -200,7 +200,7 @@ def scene(shot):
     spec["cast"] = {}
     for who, cfg in shot.get("cast", {}).items():
         full = lib.resolve(who, cfg)
-        spec["cast"][who] = {**cfg, "spec": full, "skin": paint.build(full), "faces": lib.face_steps(cfg)}
+        spec["cast"][who] = {**cfg, "spec": full, "skin": paint.build(full), "faces": lib.face_steps(cfg, full["eyes"])}
     return spec
 
 

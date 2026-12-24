@@ -17,7 +17,7 @@ Each shot:
 
 Actor: `at` [x, y], `to` [x, y] (moves there during the shot and faces that way), `turn` degrees (0 = faces camera, + = its left), `look` head turn in degrees or `look_at` another actor's name, `vanish` or `appear` (when 0-1).
 - `act`, then optional `then_act` [act, when 0-1]; `face`, then optional `then` [face, when 0-1], or a list of several
-- `gaze` [right, up] -1 to 1; `eyes`: "shut" until the next face; `talk`: true moves the mouth
+- `gaze` [right, up] -1 to 1 (only faces drawn from numbers); `eyes`: "shut" until the next face; `talk`: true moves the mouth
 - `outfit`, `colors`, `body` (skin), `extras`, `without` (list of pieces), `scarf` true/false change the look for this shot
 - names: [characters.md](characters.md)
 

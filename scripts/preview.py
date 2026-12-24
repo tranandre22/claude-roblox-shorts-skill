@@ -26,7 +26,7 @@ OUT = os.path.join(lib.ROOT, "projects", "preview")
 
 def person(name, **cfg):
     spec = lib.resolve(name, cfg)
-    return {**cfg, "spec": spec, "skin": paint.build(spec), "faces": lib.face_steps(cfg)}
+    return {**cfg, "spec": spec, "skin": paint.build(spec), "faces": lib.face_steps(cfg, spec["eyes"])}
 
 
 def shoot(items, size, name, columns):
@@ -69,7 +69,7 @@ def main(args):
     full, half = {"size": "full", "height": 2.75, "z": 1.0}, {"size": "close", "height": .95}
     who = next((a for a in args if a in lib.cast()), "hero")
     if args[0] == "--faces":
-        shoot([[f, who, {"face": f}, dict(half, angle=12), [.4]] for f in lib.faces()], [300, 300], "faces_" + who, 5)
+        shoot([[f, who, {"face": f}, dict(half, angle=12), [.4]] for f in lib.pictures()], [300, 300], "faces_" + who, 5)
     elif args[0] == "--acts":
         names = [a for a in args[1:] if a != who] or lib.acts()
         shoot([[a, who, {"act": a}, dict(full, height=3.6, z=1.15, angle=32), [.12, .36, .7]] for a in names], [230, 300], "acts_" + who, 9)
@@ -85,7 +85,7 @@ def main(args):
               [330, 380], "hair_" + who, 6)
     elif args[0] == "--portraits":
         names = [a for a in args[1:] if a in lib.cast()] or list(lib.cast())
-        moods = [a for a in args[1:] if a in lib.faces()] or ["calm"]
+        moods = [a for a in args[1:] if a in lib.pictures() or "/" in a] or ["calm"]
         shoot([[c + " " + f, c, {"face": f}, dict(half, height=.95 * lib.resolve(c)["size"] ** .5, angle=16 if i % 2 else -16), [.3]] for c in names for i, f in enumerate(moods)],
               [400, 400], "portraits", 4 if len(moods) == 1 else len(moods))
     elif args[0] == "--cast":

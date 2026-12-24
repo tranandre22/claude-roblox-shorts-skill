@@ -6,6 +6,7 @@ Face space: x = distance around the head (+ = viewer's right), z = height above 
 In an eye, u runs from the inner corner (-1) to the outer corner (1).
 """
 import math
+import os
 
 import bpy
 
@@ -309,3 +310,62 @@ class Face:
             for k in keys:
                 if k:
                     k.keyframe_insert("value", frame=i)
+
+
+class Pictures:
+    """Finished face images laid on the head like stickers, one shown at a time. Same use as Face."""
+    WIDE, TALL, UP = 1.2, .9, .36  # the frame every image has, in head units; UP = part above the eye line
+
+    def __init__(self, socket, spec, steps):
+        base = [p["picture"][:-4].split("~")[0] for p, _ in steps]  # each face has its own blink and speech picture
+        self.when = [w for _, w in steps]
+        self.main = [self.sticker(socket, p["picture"]) for p, _ in steps]
+        self.shut = [self.sticker(socket, b + "~blink.png") for b in base]
+        self.said = [self.sticker(socket, b + "~talk.png") for b in base]
+        self.now = self.main[0]
+        self.show()
+
+    def sticker(self, socket, path):
+        nx, nz, v, uv = 40, 30, [], []
+        for j in range(nz + 1):
+            for i in range(nx + 1):
+                a, b = i / nx, j / nz
+                v.append(wrap((a - .5) * self.WIDE, self.UP - b * self.TALL, 1))
+                uv.append((a, 1 - b))
+        f = [(k, k + nx + 1, k + nx + 2, k + 1) for j in range(nz) for k in range(j * (nx + 1), j * (nx + 1) + nx)]
+        me = bpy.data.meshes.new("face")
+        me.from_pydata(v, [], f)
+        me.uv_layers.new().data.foreach_set("uv", [c for q in f for i in q for c in uv[i]])
+        o = add("face", me, self.paint(path), parent=socket)
+        o.visible_shadow = False
+        return o
+
+    def paint(self, path):
+        m = bpy.data.materials.get(path[-60:])
+        if m:
+            return m
+        m = bpy.data.materials.new(path[-60:])
+        m.use_nodes = True
+        n, link = m.node_tree.nodes, m.node_tree.links.new
+        b, t = n["Principled BSDF"], n.new("ShaderNodeTexImage")
+        t.image, t.extension, t.interpolation = bpy.data.images.load(path), "CLIP", "Cubic"
+        link(t.outputs["Color"], b.inputs["Base Color"])
+        link(t.outputs["Color"], b.inputs["Emission Color"])
+        link(t.outputs["Alpha"], b.inputs["Alpha"])
+        b.inputs["Emission Strength"].default_value = .14  # whites and irises stay readable in the dark
+        b.inputs["Roughness"].default_value, b.inputs["Specular IOR Level"].default_value = 1, 0
+        m.surface_render_method = "BLENDED"
+        return m
+
+    def show(self):
+        for o in self.main + self.shut + self.said:
+            o.hide_render = o.hide_viewport = o is not self.now
+
+    def pose(self, t, dur, blink, talk):
+        i = max(k for k, w in enumerate(self.when) if t >= w * dur or k == 0)
+        self.now = (self.shut if blink > .5 else self.said if talk > .45 else self.main)[i]
+        self.show()
+
+    def keyframe(self, i):
+        for o in self.main + self.shut + self.said:
+            o.keyframe_insert("hide_render", frame=i)

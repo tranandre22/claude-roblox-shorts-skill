@@ -1,0 +1,35 @@
+{
+ "faces": {
+  "calm": ["05", "03", "neutral"],
+  "happy": ["11", "11", "smile_open", "blush"],
+  "smile": ["05", "11", "smile"],
+  "laugh": ["arcs", "11", "laugh", "blush"],
+  "grin": ["11", "11", "grin"],
+  "sad": ["12", "12", "frown"],
+  "cry": ["12", "12", "wavy", "tears"],
+  "worried": ["12", "12", "wavy"],
+  "angry": ["09", "09", "shout"],
+  "determined": ["15", "15", "neutral"],
+  "annoyed": ["02", "15", "grit"],
+  "scared": ["wide", "12", "wavy", "sweat"],
+  "shock": ["wide", "11", "gasp"],
+  "startled": ["wide", "11", "shout", "sweat"],
+  "suspicious": ["08", "04", "pout"],
+  "smug": ["05", "14", "smirk"],
+  "evil": ["07", "09", "grin"],
+  "confused": ["05", "04", "wavy"],
+  "starstruck": ["11", "11", "laugh", "sparkle", "blush"],
+  "hypnotized": ["03", "13", "gasp"],
+  "deadpan": ["08", "13", "neutral"],
+  "blank": ["wide", "13", "neutral"],
+  "pout": ["08", "12", "pout", "blush"],
+  "flustered": ["wide", "12", "wavy", "blush"],
+  "playful": ["10", "11", "cat"],
+  "wink": ["10", "10", "smirk"],
+  "asleep": ["06", "08", "neutral"]
+ },
+ "sets": {
+  "gold": {"smug": ["08|14", "14", "smirk"]},
+  "dark": {"angry": ["05", "15", "shout"], "evil": ["05", "15", "grin"], "annoyed": ["08", "05", "grit"]}
+ }
+}

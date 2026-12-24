@@ -29,6 +29,10 @@ def outfits():
     return read("outfits", "outfits.json")
 
 
+def pictures():
+    return list(read("faces", "art", "faces.json")["faces"])
+
+
 def faces():
     return read("faces", "faces.json")
 
@@ -84,20 +88,34 @@ def resolve(name, cfg=None):
     pieces = [p for p in pieces if p[0] not in without]
     return {"skin": who["skin"], "cloth": who["outfit"] != "bare", "hair": who["hair"],
             "size": who.get("size", 1), "head": who.get("head", 1.3), "arms": who.get("arms", .7), "look": look,
-            "paint": fill(paint, colors), "pieces": fill(pieces, colors)}
+            "eyes": who.get("eyes"), "paint": fill(paint, colors), "pieces": fill(pieces, colors)}
 
 
 # older face names, kept so earlier plans still work
 OLD = {"smile": ("happy", {}), "side": ("suspicious", {"gaze": [.05, 0]}), "closed": ("calm", {"open": 0}), "sneeze": ("sad", {"open": 0})}
 
 
-def face_steps(cfg):
-    """[[face numbers, when 0-1], ...] for one actor in one shot. `gaze` [right, up] moves the eyes; `eyes`: "shut" closes them."""
+def face_steps(cfg, eyes=None):
+    """[[picture or face numbers, when 0-1], ...] for one actor in one shot. `eyes` = the character's picture set (cast.json), none = drawn from numbers.
+    `gaze` [right, up] moves the eyes; `eyes`: "shut" closes them."""
     book, steps = faces(), [[cfg.get("face", "calm"), 0]]
     then = cfg.get("then", [])
     steps += [list(x) for x in ([then] if then and isinstance(then[0], str) else then)]
     out = []
     for name, when in steps:
+        if name in ("closed", "sneeze"):
+            name = "asleep" if eyes else name
+        if eyes and "/" not in name:
+            name = eyes + "/" + {"side": "suspicious"}.get(name, name)
+        if "/" in name:  # a finished picture, such as "dark/smug"
+            pic = os.path.join(ROOT, "library", "faces", "art", "faces", name + ".png")
+            if cfg.get("eyes") == "shut" and not out:
+                pic = pic[:-4] + "~blink.png"
+            if not os.path.exists(pic):
+                have = sorted(f[:-4] for f in os.listdir(os.path.dirname(pic)) if "~" not in f) if os.path.isdir(os.path.dirname(pic)) else []
+                raise SystemExit("STOP: no face picture '{}'. Use: {}".format(name, ", ".join(have) or "run scripts/pictures.py"))
+            out.append([{"picture": pic}, when])
+            continue
         base, extra = OLD.get(name, (name, {}))
         if base not in book:
             raise SystemExit("STOP: unknown face '{}'. Use: {}".format(name, ", ".join(book)))

@@ -18,7 +18,7 @@ Built 2026-12-23
 
 Characters rebuilt (same day, after the user approved the test and asked for finer characters)
 - Bodies are the R15 rig by MrXen0. Free for commercial and other use, not to be sold; its script may not be passed on. So `library/rig/r15.blend` stays out of git and `setup/import_rig.py` rebuilds it from the user's download, without the script and with a full paint layout.
-- 22 faces, 19 outfits, 14 hair styles, 8 painted skins, 39 acts, 18 characters, all data or small functions: `characters.md`. Restyled as anime / chibi with streetwear after the user sent reference pictures: `face.py`, `hair.py`. Second skill `roblox-skin` paints new looks.
+- 27 faces, 19 outfits, 14 hair styles, 8 painted skins, 39 acts, 18 characters, all data or small functions: `characters.md`. Restyled as anime / chibi with streetwear after the user sent reference pictures: `face.py`, `hair.py`. Second skill `roblox-skin` paints new looks.
 - Originality gate: `originality.md`, `library/stories.json`; make.py refuses a final video without a clear verdict (`--test` for private tests).
 - The bell story's rule is taken (10 of the first 20 YouTube results). Use it for tests only.
 
@@ -33,8 +33,14 @@ Third look pass (same day: the user disliked that hair and those faces, and sent
 - `face.py` redrawn: no color, black eyes, one white dot. All 22 faces and 6 eye shapes kept; `eyes` color removed from the cast.
 - Camera, blur and cloth untouched. Same test, rendered again: `projects/bell_flow`.
 
+Picture faces (2026-12-23; the user asked for finished face images that are swapped, and made the eye sheets in ChatGPT)
+- Now the default for 17 of 18 characters. `art/sheets/eyes.webp` -> `scripts/cutfaces.py` -> `art/eyes/` (30 pairs, brows separate) -> `scripts/pictures.py` + `art/faces.json` -> `art/faces/<set>/` (54 faces, each with blink and talk). How to use and extend: `characters.md`.
+- Repaired from the sheet: gold 13 and 14 had black irises (not used as eyes on that side); shocked eyes, smiling shut eyes, tears, sweat, blush and mouths are ours.
+- `sheets/gold1.webp`, `dark1.webp`: the user's two earlier sheets, not used.
+- Checked in stills only (all faces, ten characters, every camera stop of the bell story in `projects/face_test`). Not yet seen in motion: blinking, talking, switching.
+
 Next
-1. The user's notes on this pass.
+1. Render the bell clip again with these faces when the user says so.
 2. Full-length video (110-160 s) from a new weird-town idea that passes the originality check.
 
 ## Narrator (chosen 2026-12-23)

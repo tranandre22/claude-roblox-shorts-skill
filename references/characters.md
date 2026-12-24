@@ -5,8 +5,7 @@ Everything here is a library entry picked by name. Look before adding: `scripts/
 Every body is the R15 rig in `library/rig/` (setup: `setup/import_rig.py`). Units below: rig units, 5.2 tall, front = +Y.
 
 ## House style: anime / chibi, not western cartoon (the user's choice)
-- Faces are plain ink on skin, no color: solid black eyes with one white dot, a thick lid line ending in a wing, a little white at the outer side, nothing underneath. Brows are hairlines, mouths tiny. Feeling comes only from lid height and tilt, brow and mouth. Allowed extras: soft blush, a white tear, muted pink inside an open mouth.
-- Never: colored or glowing irises, several highlights, crease lines, big rubbery grins, thick brows.
+- Faces are finished pictures the user made and likes: winged-lash anime eyes in two sets, `gold` (gold irises) and `dark` (charcoal irises, minimal), with small ink mouths. Feeling comes from lids, brows and mouth, plus a tear, blush or sweat drop. Never big rubbery grins.
 - Hair is simple and low-poly, but puffy: one or two hollow shells standing well off the head (about 1.5x its width), cut into big uneven pointed teeth, plus a few fat spikes and one loose tuft. One flat color with soft shade. No strands, no strand texture, not many small locks.
 - Clothes: streetwear shapes (oversized tops, baggy or cargo trousers, chunky trainers, chains, warmers, headphones, clips) mixed with story costumes.
 - Roblox catalog items and other people's avatars are references for the feeling only: no copying of a specific item, no brand names or logos.
@@ -25,12 +24,14 @@ Every body is the R15 rig in `library/rig/` (setup: `setup/import_rig.py`). Unit
 
 Read a protagonist from across a phone screen: one strong color, one object that matters to the story, a shape of their own (hair, scarf, hat). Villains: dark main color, one sharp accent, taller, smaller head. Background people: plain outfit, muted colors, no extras.
 
-## 22 faces (`library/faces/faces.json`)
-- basic: calm happy laugh sad cry angry scared shock
-- attitude: determined suspicious smug evil confused deadpan annoyed flustered playful
-- gag or special: startled (white dot eyes), blank (empty stare), pout (chibi black eyes), starstruck, hypnotized. Not for moments that should hurt.
-Each is a row of numbers, so faces melt into each other, blink, and move the mouth in `talk`. In a plan: `gaze` [right, up] from -1 to 1, `eyes: "shut"` (until the next face), `talk: true`.
-New face: copy the nearest row and change numbers. Eye: `lid` 0-.4 upper lid, `low` lower lid, `tilt` (+ angry, - sad), `iris`, `size`, `round`, `wide` 1 = ignore the character's sleepy lids, `even` 1 = same round gag eye for everyone, `line` 1 = thick line all round, `shine` = the white dot (0 = lifeless), `bags`, `one` = changes for one eye. Brow: `brow` height, `brow_tilt`, `brow_len`, `brow_fat`, `brow_curve`. Extras: `blush hatch nose tears pool sweat vein star spiral shade` (use rarely). Mouth: `w`, `curve` [left, middle, right], `up`/`down` opening, `square`, `saw` (three small points), `fang`, `tongue`, `wave`, `cat`, `peak`.
+## 27 faces (`library/faces/art/`)
+- basic: calm smile happy laugh grin sad cry worried angry scared shock
+- attitude: determined annoyed suspicious smug evil confused deadpan pout flustered playful wink
+- special: starstruck hypnotized blank startled asleep
+In a plan write just the name (`"face": "smug"`): the character's own set is used (`eyes` in `cast.json`). `"gold/smug"` forces a set. Each face has its own `~blink` and `~talk` picture, swapped in by itself; `eyes: "shut"`, `talk: true`. Faces switch at once, they do not melt; `gaze` does nothing: turn the head with `look`.
+New face, no drawing needed: one line in `faces.json`: `"name": [eyes, brows, mouth, extras...]`, then `scripts/pictures.py`. Eyes and brows are pair numbers 01-15 and mix freely; `"08|14"` = left eye from one pair, right from another; `wide` = shocked, `arcs` = smiling shut. Mouths: neutral smile smirk frown pout wavy cat smile_open laugh grin shout gasp grit talk. Extras: tears sweat blush sparkle. A set's own version of a face goes under `sets`.
+New eyes: a sheet with a flat skin-colored background and a dark number tag under each pair, saved in `art/sheets/`, then `scripts/cutfaces.py sheet.webp <set>`.
+A cast member without `eyes` (ember_king: black skin, dark ink would vanish) gets the older face drawn from numbers in `library/faces/faces.json`; those melt and take `gaze`.
 
 ## 19 outfits (`library/outfits/outfits.json`)
 - street: hoodie tee jacket street racer grunge pleats techwear cozy
