@@ -16,9 +16,26 @@ Built 2026-12-23
 - The skill: `SKILL.md`, story rules, plan format, `scripts/` (voice, sfx, stage, make), 7 characters, town and field sets, 5 lights, 11 sounds.
 - First test Short: `projects/bell_town` (plan also in `examples/`).
 
+Characters rebuilt (same day, after the user approved the test and asked for finer characters)
+- Bodies are the R15 rig by MrXen0. Free for commercial and other use, not to be sold; its script may not be passed on. So `library/rig/r15.blend` stays out of git and `setup/import_rig.py` rebuilds it from the user's download, without the script and with a full paint layout.
+- 22 faces, 19 outfits, 14 hair styles, 8 painted skins, 39 acts, 18 characters, all data or small functions: `characters.md`. Restyled as anime / chibi with streetwear after the user sent reference pictures: `face.py`, `hair.py`. Second skill `roblox-skin` paints new looks.
+- Originality gate: `originality.md`, `library/stories.json`; make.py refuses a final video without a clear verdict (`--test` for private tests).
+- The bell story's rule is taken (10 of the first 20 YouTube results). Use it for tests only.
+
+Second look pass (2026-12-23, after the user sent two more Shorts)
+- Camera travels between framings inside a shot (`cam.then`), motion blur on, moments can be tied to spoken words (`"@word"`).
+- Faces redrawn (flat lid, dark iris), hair rebuilt with volume and baked shade, cloth folds and weave painted on all outfits.
+- v6 and v7 measured in `style-study.md`. Rules on real Marketplace items: `roblox-items.md`.
+- Test: `projects/bell_flow` (same words as bell_town, 9 shots instead of 17). Private test only.
+
+Third look pass (same day: the user disliked that hair and those faces, and sent examples)
+- `hair.py` rewritten: low-poly shells with cut edges and a few spikes, no strands or texture. All 14 styles and their options kept.
+- `face.py` redrawn: no color, black eyes, one white dot. All 22 faces and 6 eye shapes kept; `eyes` color removed from the cast.
+- Camera, blur and cloth untouched. Same test, rendered again: `projects/bell_flow`.
+
 Next
-1. Get the user's notes on the test Short, record them in `lessons.md`, fine-tune.
-2. Full-length video (110-160 s) from a new weird-town idea.
+1. The user's notes on this pass.
+2. Full-length video (110-160 s) from a new weird-town idea that passes the originality check.
 
 ## Narrator (chosen 2026-12-23)
 - ElevenLabs Adam, model `eleven_v3`, 1.3x tape-style speed-up (+4.5 semitones), pauses capped at 0.12 s, 265 wpm. These are the defaults of `scripts/voice.py`.

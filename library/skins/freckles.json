@@ -1,0 +1,8 @@
+{"note": "light freckles over the nose and cheeks",
+ "paint": [
+  {"on": "head", "side": "front", "shape": "oval", "at": [0.2, -0.45], "size": 0.03, "color": "#8A4A2C", "opacity": 0.6, "both": true},
+  {"on": "head", "side": "front", "shape": "oval", "at": [0.29, -0.52], "size": 0.03, "color": "#8A4A2C", "opacity": 0.6, "both": true},
+  {"on": "head", "side": "front", "shape": "oval", "at": [0.37, -0.44], "size": 0.03, "color": "#8A4A2C", "opacity": 0.6, "both": true},
+  {"on": "head", "side": "front", "shape": "oval", "at": [0.45, -0.53], "size": 0.03, "color": "#8A4A2C", "opacity": 0.6, "both": true},
+  {"on": "head", "side": "front", "shape": "oval", "at": [0.54, -0.45], "size": 0.03, "color": "#8A4A2C", "opacity": 0.6, "both": true}
+ ]}

@@ -2,7 +2,7 @@
 
   Blender -b --factory-startup -P scripts/stage.py -- job.json
 
-Characters come from library/characters/cast.json. Actor space: feet at z=0, facing -Y (towards an angle-0 camera).
+Characters are built by people.py. Actor space: feet at z=0, facing -Y (towards an angle-0 camera).
 """
 import json
 import math
@@ -11,362 +11,15 @@ import random
 import sys
 import warnings
 
-import bmesh
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Matrix, Vector
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from people import Actor
+from shapes import MATS, add, ball, box, cone, empty, mat, rgb, ring
+
 FPS = 30
-MATS = {}
 warnings.filterwarnings("ignore", category=DeprecationWarning)
-
-
-# ---------- small building blocks ----------
-def rgb(h):
-    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-    return [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c] + [1]
-
-
-def mat(color, rough=.65, glow=0, metal=0):
-    key = (color, rough, glow, metal)
-    if key not in MATS:
-        m = bpy.data.materials.new(color)
-        m.use_nodes = True
-        b = m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = rgb(color)
-        b.inputs["Roughness"].default_value = rough
-        b.inputs["Metallic"].default_value = metal
-        if glow:
-            b.inputs["Emission Color"].default_value = rgb(color)
-            b.inputs["Emission Strength"].default_value = glow
-        MATS[key] = m
-    return MATS[key]
-
-
-def add(name, mesh, material, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, smooth=True):
-    o = bpy.data.objects.new(name, mesh)
-    bpy.context.collection.objects.link(o)
-    o.location, o.rotation_euler, o.parent = loc, rot, parent
-    if material:
-        mesh.materials.append(material)
-    if smooth:
-        mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
-    return o
-
-
-def shape(make, move=(0, 0, 0), scale=(1, 1, 1)):
-    bm = bmesh.new()
-    make(bm)
-    bmesh.ops.scale(bm, vec=scale, verts=bm.verts)
-    bmesh.ops.translate(bm, vec=move, verts=bm.verts)
-    me = bpy.data.meshes.new("m")
-    bm.to_mesh(me)
-    bm.free()
-    return me
-
-
-def box(size, m, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, bevel=.03, move=(0, 0, 0)):
-    o = add("box", shape(lambda b: bmesh.ops.create_cube(b, size=1), move, size), m, loc, rot, parent)
-    if bevel:
-        mod = o.modifiers.new("b", "BEVEL")
-        mod.width, mod.segments, mod.harden_normals = min(bevel, min(size) * .49), 3, True
-    else:
-        o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
-    return o
-
-
-def cone(r1, r2, h, m, loc=(0, 0, 0), rot=(0, 0, 0), parent=None, n=24, move=(0, 0, 0), scale=(1, 1, 1), smooth=None):
-    return add("cone", shape(lambda b: bmesh.ops.create_cone(b, cap_ends=True, segments=n, radius1=r1, radius2=r2, depth=h),
-                             move, scale), m, loc, rot, parent, smooth=n > 8 if smooth is None else smooth)
-
-
-def ball(r, m, loc=(0, 0, 0), parent=None, scale=(1, 1, 1), rot=(0, 0, 0), n=20):
-    return add("ball", shape(lambda b: bmesh.ops.create_uvsphere(b, u_segments=n, v_segments=max(6, n // 2), radius=r),
-                             (0, 0, 0), scale), m, loc, rot, parent)
-
-
-def ring(R, r, m, loc=(0, 0, 0), parent=None, scale=(1, 1, 1), rot=(0, 0, 0)):
-    N, K = 28, 10
-    v = [((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), r * math.sin(b))
-         for a in (i * math.tau / N for i in range(N)) for b in (j * math.tau / K for j in range(K))]
-    f = [(i * K + j, (i + 1) % N * K + j, (i + 1) % N * K + (j + 1) % K, i * K + (j + 1) % K) for i in range(N) for j in range(K)]
-    me = bpy.data.meshes.new("ring")
-    me.from_pydata([(x * scale[0], y * scale[1], z * scale[2]) for x, y, z in v], [], f)
-    return add("ring", me, m, loc, rot, parent)
-
-
-def empty(loc=(0, 0, 0), parent=None):
-    o = bpy.data.objects.new("pivot", None)
-    bpy.context.collection.objects.link(o)
-    o.location, o.parent = loc, parent
-    return o
-
-
-def flat(points, m, y, parent):
-    """Flat drawing on the face plane; points are (x, z)."""
-    me = bpy.data.meshes.new("flat")
-    me.from_pydata([(x, y, z) for x, z in points], [], [list(range(len(points)))])
-    o = add("flat", me, m, parent=parent, smooth=False)
-    o.visible_shadow = False
-    return o
-
-
-def oval(cx, cz, w, h, n=28, a0=0, a1=math.tau):
-    return [(cx + w * math.cos(a0 + (a1 - a0) * i / n), cz + h * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + (a1 - a0 < 6.2))]
-
-
-def stroke(pts, w):
-    up, dn = [], []
-    for i, p in enumerate(pts):
-        a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
-        dx, dz = b[0] - a[0], b[1] - a[1]
-        l = math.hypot(dx, dz) or 1
-        k = w * (.55 + .45 * math.sin(math.pi * i / max(1, len(pts) - 1)))
-        up.append((p[0] - dz / l * k, p[1] + dx / l * k))
-        dn.append((p[0] + dz / l * k, p[1] - dx / l * k))
-    return up + dn[::-1]
-
-
-# ---------- faces: eye opening, lid cover, lid tilt, iris size, look x/z, brow height, brow tilt (+ = angry), mouth ----------
-FACES = {
-    "calm":     (1.0, .16, 0, 1.0, 0, 0, .0, 0, "line"),
-    "happy":    (1.0, .05, 0, 1.1, 0, 0, .02, -.15, "grin"),
-    "smile":    (1.0, .12, 0, 1.05, 0, 0, .01, -.12, "smile"),
-    "sad":      (1.0, .28, -.35, 1.0, 0, -.012, .0, -.45, "frown"),
-    "cry":      (1.0, .25, -.35, 1.1, 0, 0, .01, -.5, "wobble"),
-    "scared":   (1.15, 0, 0, .62, 0, 0, .035, -.3, "wobble"),
-    "shock":    (1.22, 0, 0, .5, 0, 0, .05, -.1, "open"),
-    "angry":    (1.0, .25, .4, .85, 0, 0, -.02, .5, "frown"),
-    "determined": (1.0, .22, .3, .95, 0, 0, -.015, .38, "line"),
-    "suspicious": (1.0, .42, .12, .85, .02, 0, -.01, .2, "line"),
-    "smug":     (1.0, .45, .1, .85, 0, 0, .0, .12, "smirk"),
-    "side":     (1.05, .1, 0, .75, .034, 0, .02, -.1, "line"),
-    "closed":   (0, 0, 0, 0, 0, 0, .0, -.1, "line"),
-    "sneeze":   (0, 0, 0, 0, 0, 0, .03, -.4, "open"),
-}
-
-
-def face(head, spec, name, y):
-    eo, lid, tilt, iris, lx, lz, by, bt, mouth = FACES[name]
-    g = empty(parent=head)
-    ink, white, skin = mat("#1A1012", .8), mat("#FFFFFF", .5, .45), mat(spec["skin"])
-    for s in (-1, 1):
-        cx, cz, w, h = s * .135, .285, .068, .092 * eo
-        if eo == 0:
-            flat(stroke([(cx + w * 1.05 * t, cz - .015 - .03 * (1 - t * t)) for t in [i / 8 - 1 for i in range(17)]], .011), ink, y - .004, g)
-        else:
-            flat(oval(cx, cz, w + .007, h + .007), ink, y - .002, g)
-            flat(oval(cx, cz, w, h), white, y - .003, g)
-            ix, iz, r = cx + lx - s * .008, cz + lz - .006, .05 * iris
-            flat(oval(ix, iz, r, r * 1.3), mat(spec["iris"], .4, .12), y - .004, g)
-            flat(oval(ix, iz, r * .58, r * .8), ink, y - .005, g)
-            flat(oval(ix - r * .32, iz + r * .55, r * .3, r * .36), mat("#FFFFFF", .4, 1), y - .006, g)
-            flat(oval(ix + r * .35, iz - r * .5, r * .15, r * .18), mat("#FFFFFF", .4, 1), y - .006, g)
-            top = cz + h * (1 - 2 * lid)
-            zl = lambda x: top + (x - cx) * s * tilt
-            if lid > 0:
-                a, b = cx - w - .012, cx + w + .012
-                flat([(a, zl(a)), (b, zl(b)), (b, cz + h + .012), (a, cz + h + .012)], skin, y - .007, g)
-            c = 0 if lid > .08 else .035
-            flat(stroke([(cx + (w + .012) * t, zl(cx + (w + .012) * t) + (c * (1 - t * t) - c)) for t in [i / 8 - 1 for i in range(17)]], .013), ink, y - .008, g)
-        bz = .425 + by
-        flat(stroke([(cx + .08 * t, bz + .08 * t * s * bt + .012 * (1 - t * t)) for t in [i / 6 - 1 for i in range(13)]], .017), mat(spec["hair"], .8), y - .012, g)
-    T = [i / 10 - 1 for i in range(21)]
-    mz = .115
-    if mouth == "open":
-        flat(oval(0, mz, .045, .058), mat("#4A1218", .8), y - .004, g)
-        flat(oval(0, mz - .026, .03, .022), mat("#D2606A", .8), y - .005, g)
-    elif mouth == "grin":
-        flat([(x * .09, mz + .03 + .008 * (1 - x * x)) for x in T] + oval(0, mz + .03, .09, .075, 20, 0, -math.pi), mat("#4A1218", .8), y - .004, g)
-        flat([(-.078, mz + .03), (.078, mz + .03), (.07, mz + .008), (-.07, mz + .008)], white, y - .005, g)
-    else:
-        f = {"line": lambda t: 0, "smile": lambda t: .032 * t * t, "frown": lambda t: -.032 * t * t,
-             "smirk": lambda t: .03 * max(0, t) ** 1.5, "wobble": lambda t: .013 * math.sin(t * 8)}[mouth]
-        flat(stroke([(.082 * t, mz + f(t)) for t in [i / 24 - 1 for i in range(49)]], .012), ink, y - .004, g)
-    if name == "cry":
-        for s in (-1, 1):
-            flat(oval(s * .145, .155, .017, .055), mat("#9ADBFF", .1, .5), y - .009, g)
-    if name in ("scared", "shock"):
-        flat(oval(.235, .40, .014, .026), mat("#9ADBFF", .1, .5), y - .009, g)
-    if name in ("happy", "smile", "sneeze"):
-        for s in (-1, 1):
-            flat(oval(s * .215, .19, .035, .02), mat("#F08A7E", .9), y - .001, g)
-    return g
-
-
-# ---------- characters ----------
-class Actor:
-    def __init__(self, name, cfg):
-        with open(os.path.join(ROOT, "library/characters/cast.json")) as f:
-            spec = json.load(f)[name.split("#")[0]]
-        self.cfg, self.spec, self.size = cfg, spec, spec.get("size", 1)
-        self.seed = sum(map(ord, name))
-        self.root = empty()
-        self.root.scale = [self.size] * 3
-        shirt, pants, skin, hair = mat(spec["shirt"]), mat(spec["pants"]), mat(spec["skin"]), mat(spec["hair"], .55)
-        self.hips = empty((0, 0, .62), self.root)
-        self.legs, self.arms = [], []
-        for s in (-1, 1):
-            p = empty((s * .165, 0, .62), self.root)
-            box((.30, .31, .60), pants, parent=p, move=(0, 0, -.29), bevel=.04)
-            box((.32, .38, .14), mat(spec["shoes"]), parent=p, move=(0, -.03, -.55), bevel=.05)
-            self.legs.append(p)
-            a = empty((s * .445, 0, .60), self.hips)
-            box((.23, .26, .46), shirt, parent=a, move=(0, 0, -.19), bevel=.05)
-            box((.21, .23, .17), skin, parent=a, move=(0, 0, -.49), bevel=.06)
-            box((.245, .275, .06), shirt, parent=a, move=(0, 0, -.40), bevel=.02)
-            self.arms.append(a)
-        box((.66, .36, .68), shirt, parent=self.hips, move=(0, 0, .34), bevel=.06)
-        if spec.get("coat"):
-            box((.70, .40, .50), shirt, parent=self.hips, move=(0, .015, -.12), bevel=.05)
-            box((.26, .02, .56), mat(spec["vest"]), parent=self.hips, move=(0, -.19, .36), bevel=.008)
-            for z in (.18, .32, .46):
-                ball(.024, mat("#E8B93A", .25, 0, 1), (0, -.205, z), self.hips)
-            for s in (-1, 1):
-                box((.09, .03, .5), mat("#3C2C50"), (s * .15, -.195, .4), (0, s * .18, 0), self.hips, .01)
-        if spec.get("apron"):
-            box((.46, .02, .62), mat(spec["apron"]), parent=self.hips, move=(0, -.19, .2), bevel=.008)
-        if spec.get("hood"):
-            ring(.2, .075, shirt, (0, .05, .69), self.hips, (1.15, 1, .8), (-.25, 0, 0))
-            box((.38, .03, .17), mat(spec.get("trim", spec["shirt"])), parent=self.hips, move=(0, -.185, .16), bevel=.02)
-            for s in (-1, 1):
-                box((.02, .02, .17), mat("#F2EFE6"), (s * .07, -.195, .5), (0, 0, 0), self.hips, .008)
-        self.tail = None
-        if cfg.get("scarf", spec.get("scarf")):
-            sm = mat("#D42A2A", .9)
-            ring(.215, .075, sm, (0, 0, .70), self.hips, (1.18, 1.0, .95))
-            ring(.205, .06, mat("#B81F22", .9), (0, -.01, .635), self.hips, (1.18, 1.02, .8), (.1, .06, 0))
-            self.tail = empty((.13, -.21, .64), self.hips)
-            box((.15, .05, .46), sm, parent=self.tail, move=(0, 0, -.22), bevel=.02)
-            for z in (-.33, -.39):
-                box((.155, .055, .025), mat("#F6E7D0", .9), parent=self.tail, move=(0, 0, z), bevel=.005)
-        self.head = empty((0, 0, .70), self.hips)
-        box((.62, .56, .56), skin, parent=self.head, move=(0, 0, .28), bevel=.11)
-        for s in (-1, 1):
-            box((.05, .12, .13), skin, parent=self.head, move=(s * .32, .01, .27), bevel=.03)
-        self.hair(spec["style"], hair, spec)
-        if spec.get("moustache"):
-            for s in (-1, 1):
-                cone(.055, .015, .24, mat("#F1EDE6", .8), (s * .10, -.30, .165), (0, s * 1.8, 0), self.head, scale=(1, .6, 1))
-        self.faces = [(0, face(self.head, spec, cfg.get("face", "calm"), -.281))]
-        if "then" in cfg:
-            self.faces.append((cfg["then"][1], face(self.head, spec, cfg["then"][0], -.281)))
-
-    def hair(self, style, m, spec):
-        h, r = self.head, random.Random(self.seed)
-        if style != "tophat":
-            box((.68, .60, .20), m, parent=h, move=(0, .03, .53), bevel=.09)
-        box((.68, .20, .48), m, parent=h, move=(0, .25, .36), bevel=.08)
-        for s in (-1, 1):
-            box((.06, .26, .26), m, parent=h, move=(s * .325, .1, .43), bevel=.025)
-        if style in ("messy", "pigtails", "bun"):
-            for i, x in enumerate((-.25, -.13, 0, .13, .25)):
-                cone(.095, .0, .17 + .05 * r.random(), m, (x, -.285, .50), (math.pi - .12, .25 * (i - 2) / 2 + .15, 0), h, 5, scale=(1, .55, 1), smooth=False)
-        if style == "messy":
-            for row, (y, z, n) in enumerate(((-.17, .60, 4), (.02, .64, 5), (.20, .60, 4))):
-                for i in range(n):
-                    x = (i - (n - 1) / 2) * .155
-                    cone(.15, 0, .34 + .06 * r.random(), m, (x, y, z), (.55 - .5 * row + r.uniform(-.1, .1), x * 2.4 + .25, 0), h, 6, smooth=False)
-            for s in (-1, 1):
-                for z in (.42, .28):
-                    cone(.10, 0, .24, m, (s * .35, .08, z), (0, s * 2.5, 0), h, 5, scale=(.6, 1, 1), smooth=False)
-        if style == "short":
-            box((.60, .10, .10), m, parent=h, move=(0, -.25, .55), bevel=.04)
-        if style == "bun":
-            ball(.17, m, (0, .16, .72), h)
-        if style == "pigtails":
-            for s in (-1, 1):
-                ring(.05, .025, mat(spec["ties"]), (s * .37, .1, .42), h, rot=(0, 1.2, 0))
-                ball(.12, m, (s * .46, .1, .30), h, (1, 1, 1.45), (0, -s * .3, 0))
-        if style == "tophat":
-            hat = mat("#17121E", .5)
-            cone(.50, .50, .045, hat, (0, 0, .555), parent=h, n=40)
-            cone(.31, .35, .50, hat, (0, 0, .82), parent=h, n=40)
-            cone(.325, .328, .09, mat(spec["vest"]), (0, 0, .63), parent=h, n=40)
-
-    def place(self, u):
-        a = Vector(self.cfg.get("at", [0, 0]))
-        b = Vector(self.cfg.get("to", a))
-        return a.lerp(b, u)
-
-    def pose(self, t, u):
-        """t = seconds into the shot, u = 0..1 through the shot."""
-        c, act = self.cfg, self.cfg.get("act", "idle")
-        pos, yaw = self.place(u), math.radians(c.get("turn", 0))
-        if "to" in c and c["to"] != c.get("at"):
-            d = Vector(c["to"]) - Vector(c.get("at", [0, 0]))
-            yaw = math.atan2(d.x, -d.y)
-        arms, legs, spread = [0, 0], [0, 0], .06
-        lean = tilt = headx = headz = bob = 0
-        ph = self.seed
-        if act in ("idle", "talk"):
-            b = math.sin(t * 2.6 + ph)
-            bob, arms, spread = .008 * b, [.05 * b, -.05 * b], .07 + .015 * b
-            headz, tilt = .05 * math.sin(t * 1.3 + ph), .03 * math.sin(t * 1.7 + ph)
-            if act == "talk":
-                arms[1] = .9 + .25 * math.sin(t * 9)
-        elif act == "freeze":
-            r = random.Random(self.seed)
-            arms, legs = [r.uniform(-.5, .8), r.uniform(-.8, .5)], [r.uniform(-.25, .25), 0]
-            headz, spread = r.uniform(-.25, .25), .1
-        elif act == "tremble":
-            headz = .012 * math.sin(t * 60)
-            arms, spread, headx = [.15, .15], .04, .02 * math.sin(t * 47)
-        elif act in ("walk", "run"):
-            run = act == "run"
-            w = t * (13 if run else 6.5) + ph
-            s = math.sin(w)
-            legs = [s * (.95 if run else .5), -s * (.95 if run else .5)]
-            arms = [-s * (1.1 if run else .42), s * (1.1 if run else .42)]
-            bob, lean, spread = abs(math.cos(w)) * (.1 if run else .03), .28 if run else .03, .12
-            headz = .05 * s
-        elif act == "hold":
-            arms, spread = [1.25 + .02 * math.sin(t * 2.5), 1.25 + .02 * math.sin(t * 2.5)], -.22
-            headx, tilt = .22, .04 * math.sin(t * 1.5)
-        elif act == "point":
-            arms = [0, 1.5]
-        elif act == "sneeze":
-            k = min(1, t / .28)
-            headx, lean = (-.35 * k, -.12 * k) if t < .32 else (.5 * math.exp(-(t - .32) * 3), .3 * math.exp(-(t - .32) * 3))
-            arms = [.6, .6] if t < .32 else [1.4, 1.4]
-        elif act == "reach":
-            arms, spread, lean = [1.35 + .1 * math.sin(t * 4), 1.35 - .1 * math.sin(t * 4)], .05, .1
-        elif act == "wave":
-            arms, tilt = [0, 2.7], .08
-            spread = -.38 + .2 * math.sin(t * 10)
-        elif act == "tense":
-            headx, lean = .12, .08
-            arms, spread = [-.3, -.3], .18
-        elif act == "hug":
-            arms, spread, lean = [1.45, 1.45], -.35, .1
-        else:
-            sys.exit("Unknown act: " + act)
-        self.root.location = (pos.x, pos.y, bob)
-        self.root.rotation_euler = (0, 0, yaw)
-        self.hips.rotation_euler = (lean, 0, 0)
-        self.head.rotation_euler = (headx - lean * .6, tilt, headz + math.radians(c.get("look", 0)))
-        for i, s in enumerate((-1, 1)):
-            self.arms[i].rotation_euler = (-arms[i], -s * spread, 0)
-            self.legs[i].rotation_euler = (-legs[i], 0, 0)
-        if self.tail:
-            wind = .5 if act == "run" else .06
-            self.tail.rotation_euler = (-wind + .1 * math.sin(t * 7), .12 * math.sin(t * 5), 0)
-        v = c.get("vanish")
-        gone = v is not None and u >= v
-        app = c.get("appear")
-        self.show(not gone and (app is None or u >= app), u)
-
-    def show(self, on, u):
-        live = max((f for f in self.faces if u >= f[0]), key=lambda f: f[0])
-        for o in self.root.children_recursive:
-            o.hide_render = not on
-        if on:
-            for f in self.faces:
-                for o in f[1].children:
-                    o.hide_render = f is not live
-
-    def moving(self):
-        return [self.root, self.hips, self.head, *self.arms, *self.legs] + ([self.tail] if self.tail else [])
 
 
 # ---------- places ----------
@@ -673,10 +326,20 @@ class Drift:
 SIZES = {"huge": (17, 5.5, 24), "wide": (8.6, 2.2, 28), "full": (3.3, 1.0, 38), "medium": (2.15, 1.3, 48), "close": (1.62, 1.54, 58), "extreme": (.84, 1.62, 70)}
 
 
-class Camera:
-    def __init__(self, cfg, actors):
-        self.c, self.actors = cfg, actors
-        self.h, self.z, lens = SIZES[cfg.get("size", "medium")]
+HOW = {"whip": .37, "glide": 1.1}  # seconds a move between two framings takes; whip = 11 frames, as measured
+
+
+def ease(k):
+    """Starts and stops gently, fastest in the middle."""
+    k = min(1, max(0, k))
+    return k * k * k * (k * (6 * k - 15) + 10)
+
+
+class Framing:
+    """One place the camera settles: who it looks at, how close, from where, and its slow drift while it is there."""
+    def __init__(self, cfg, actors, start):
+        self.c, self.start = cfg, start
+        self.h, self.z, self.lens = SIZES[cfg.get("size", "medium")]
         self.who = actors.get(cfg["on"]) if isinstance(cfg.get("on"), str) else None
         if self.who:
             self.h, self.z = self.h * self.who.size ** .8, self.z * self.who.size
@@ -684,21 +347,12 @@ class Camera:
         if self.who and cfg.get("size") in ("close", "extreme") and "z" not in cfg:
             self.who.pose(.1, 0)
             bpy.context.view_layer.update()
-            eye = self.who.head.matrix_world @ Vector((0, -.28, .285 if cfg["size"] == "extreme" else .20))
+            eye = self.who.eyes() - Vector((0, 0, 0 if cfg["size"] == "extreme" else .09 * self.who.size))
             self.aim = eye - self.who.root.matrix_world.translation
-        self.z = cfg.get("z", self.z)
-        self.h = cfg.get("height", self.h)
-        d = bpy.data.cameras.new("cam")
-        d.sensor_fit, d.sensor_height, d.lens = "VERTICAL", 36, lens
-        d.shift_y, d.clip_end, d.clip_start = -cfg.get("lift", .07), 400, .03
-        self.vf = 2 * math.atan(18 / lens)
-        self.o = bpy.data.objects.new("cam", d)
-        bpy.context.collection.objects.link(self.o)
-        bpy.context.scene.camera = self.o
-        self.dist = self.h / 2 / math.tan(self.vf / 2)
-        if cfg.get("size") in ("medium", "close", "extreme"):
-            d.dof.use_dof, d.dof.aperture_fstop = True, .9 if cfg.get("size") == "medium" else .7
+        self.z, self.h = cfg.get("z", self.z), cfg.get("height", self.h)
         self.az = cfg.get("angle", 0)
+        if cfg.get("move", "push") not in ("push", "pull", "orbit", "slide", "rise", "still"):
+            sys.exit("Unknown camera move: " + cfg["move"])
 
     def focus(self, u):
         if self.who:
@@ -709,33 +363,84 @@ class Camera:
             p = self.c.get("on", [0, 0])
         return Vector((p[0], p[1], self.z))
 
-    def pose(self, t, u):
+    def state(self, t, u):
+        """Everything about the view that can be blended: point looked at, angle, tilt, height of the view, lens, sideways shift, focus."""
         c, v, move = self.c, self.c.get("speed", 8) / 100, self.c.get("move", "push")
-        f, az, d, side = self.focus(u), self.az, self.dist, 0
-        t2 = t + .12 * (1 - math.exp(-t * 14))  # quick start, then settle
+        f, az, h, side = self.focus(u), self.az, self.h, 0
+        t = max(0, t - self.start)
+        t2 = t + (.12 * (1 - math.exp(-t * 14)) if self.start == 0 else 0)  # quick start after a cut, then settle
         if move == "push":
-            d /= 1 + v * t2
+            h /= 1 + v * t2
         elif move == "pull":
-            d *= 1 + v * t2
+            h *= 1 + v * t2
         elif move == "orbit":
             az += v * 100 * t2
-            d /= 1 + .04 * t2
+            h /= 1 + .04 * t2
         elif move == "slide":
             side = v * self.h * (t2 - .4)
         elif move == "rise":
             f.z += v * self.h * t2
-        elif move != "still":
-            sys.exit("Unknown camera move: " + move)
-        a, e = math.radians(az), math.radians(c.get("tilt", 4))
+        return [f, az, c.get("tilt", 4), math.log(h), math.log(self.lens), side, 0 if self.aim else .28, c.get("shake", .15), c.get("lift", .07)]
+
+
+class Camera:
+    """cam = a framing, plus "then": more framings the camera travels to without a cut."""
+    def __init__(self, cfg, actors, dur=9):
+        self.stops, now = [], {k: v for k, v in cfg.items() if k != "then"}
+        self.moves = []
+        for step in [None, *cfg.get("then", [])]:
+            if step:
+                if "size" in step or "on" in step:  # these belonged to the previous subject
+                    now = {k: v for k, v in now.items() if k not in (("z", "height") if "size" in step else ("z",))}
+                now = {**now, **{k: v for k, v in step.items() if k not in ("when", "how")}}
+            start = step["when"] * dur if step else 0
+            how = step.get("how", "whip") if step else 0
+            self.moves.append(HOW[how] if isinstance(how, str) else how)
+            self.stops.append(Framing(now, actors, start))
+        self.h, self.az = self.stops[0].h, self.stops[0].az
+        d = bpy.data.cameras.new("cam")
+        d.sensor_fit, d.sensor_height, d.clip_end, d.clip_start = "VERTICAL", 36, 400, .03
+        near = [s.c.get("size", "medium") in ("medium", "close", "extreme") for s in self.stops]
+        if any(near):
+            d.dof.use_dof, d.dof.aperture_fstop = True, .9 if cfg.get("size", "medium") == "medium" else .7
+        self.o = bpy.data.objects.new("cam", d)
+        bpy.context.collection.objects.link(self.o)
+        bpy.context.scene.camera = self.o
+
+    def view(self, t, u):
+        now = self.stops[0].state(t, u)
+        for s, long in zip(self.stops[1:], self.moves[1:]):
+            k = ease((t - s.start) / long)
+            if k > 0:
+                now = [a + (b - a) * k for a, b in zip(now, s.state(t, u))]
+        return now
+
+    def focus(self, u, t=0):
+        return self.view(t, u)[0]
+
+    def side(self, t):
+        """Where the lights belong: they stay put while the camera circles someone, and move along when it turns to someone else."""
+        az = self.stops[0].az
+        for a, b, long in zip(self.stops, self.stops[1:], self.moves[1:]):
+            if a.c.get("on") != b.c.get("on"):
+                az += (b.az - az) * ease((t - b.start) / long)
+        return az
+
+    def pose(self, t, u):
+        f, az, tilt, h, lens, side, near, shake, lift = self.view(t, u)
+        h, d = math.exp(h), self.o.data
+        d.lens, d.shift_y = math.exp(lens), -lift
+        dist = h * d.lens / 36
+        a, e = math.radians(az), math.radians(tilt)
         way = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
         right = Vector((math.cos(a), math.sin(a), 0))
-        s = c.get("shake", .15) * .02 * self.h
-        wob = right * s * math.sin(t * 5.1) + Vector((0, 0, 1)) * s * math.sin(t * 6.7 + 1)
-        self.o.location = f + way * d + right * side + wob
+        s = shake * .02 * h  # a hand-held float: two slow waves that never line up
+        wob = right * s * (math.sin(t * 2.3) + .6 * math.sin(t * 5.1)) + Vector((0, 0, 1)) * s * (.8 * math.sin(t * 3.1 + 1) + .5 * math.sin(t * 6.7))
+        self.o.location = f + way * dist + right * side + wob
         self.o.location.z = max(.12, self.o.location.z)
-        look = self.o.location - (f + right * side)
-        self.o.rotation_euler = look.to_track_quat("Z", "Y").to_euler()
-        self.o.data.dof.focus_distance = max(.1, look.length - (0 if self.aim else .28))
+        look = self.o.location - (f + right * side + wob * .4)
+        self.o.rotation_euler = look.to_track_quat("Z", "Y").to_euler("XYZ", self.o.rotation_euler)
+        d.dof.focus_distance = max(.1, look.length - near)
 
     def moving(self):
         return [self.o]
@@ -743,14 +448,17 @@ class Camera:
 
 class LightRig:
     def __init__(self, parts, cam):
-        self.parts, self.cam = parts, cam
+        self.cam, self.az = cam, cam.side(0)
+        self.parts = [(o, v, o.rotation_euler.to_matrix()) for o, v in parts]
 
     def pose(self, t, u):
-        for o, v in self.parts:
-            o.location = self.cam.focus(u) + v
+        turn = Matrix.Rotation(math.radians(self.cam.side(t) - self.az), 3, "Z")
+        for o, v, r in self.parts:
+            o.location = self.cam.focus(u, t) + turn @ v
+            o.rotation_euler = (turn @ r).to_euler("XYZ", o.rotation_euler)
 
     def moving(self):
-        return [o for o, _ in self.parts]
+        return [o for o, *_ in self.parts]
 
 
 def save(s, actors):
@@ -759,10 +467,8 @@ def save(s, actors):
     sc.name = "shot {}".format(s["id"])
     sc.frame_start, sc.frame_end = 0, s["frames"] - 1
     sc.frame_set(0)
-    for name, a in actors.items():
-        a.root.name, a.hips.name, a.head.name = name, name + " body", name + " head"
-        for side, arm, leg in zip(("right", "left"), a.arms, a.legs):
-            arm.name, leg.name = "{} {} arm".format(name, side), "{} {} leg".format(name, side)
+    for a in actors.values():
+        a.arm.show_in_front = True
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type == "VIEW_3D":
@@ -775,20 +481,57 @@ def save(s, actors):
     print("SAVED", s["save"], flush=True)
 
 
+def quality(sc, job):
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.fps = FPS
+    w, h = job["size"]
+    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.eevee.taa_render_samples = job["samples"]
+    sc.eevee.use_raytracing = False
+    sc.eevee.shadow_ray_count = 2
+    sc.view_settings.view_transform = "Standard"
+    sc.render.image_settings.file_format = "JPEG"
+    sc.render.image_settings.quality = 95
+    sc.render.use_persistent_data = True
+
+
+def studio(items, job):
+    """Plain grey room for preview.py: one still per item."""
+    for s in items:
+        fresh({})
+        sc = bpy.context.scene
+        quality(sc, job)
+        cone(60, 60, .2, mat("#8FA3B8", .95), (0, 0, -.1), n=48)
+        actor = Actor(s["name"], s["cfg"], s.get("frames", 30))
+        cam = Camera(dict(s["cam"], on=s["name"], move="still", shake=0), {s["name"]: actor})
+        lights("day", cam.az, cam.focus(0), min(2.2, max(.8, cam.h / 2.2)))
+        cam.pose(0, 0)
+        cam.o.data.dof.use_dof = False
+        for k, t in enumerate(s["times"]):
+            actor.pose(t, 0)
+            sc.render.filepath = "{}{}.jpg".format(s["out"], k)
+            bpy.ops.render.render(write_still=True)
+
+
 # ---------- one shot ----------
-def shoot(s, job):
-    global MATS
-    MATS = {}
+def fresh(s):
+    MATS.clear()
     bpy.ops.wm.read_factory_settings(use_empty=not s.get("save"))
     for o in list(bpy.data.objects):  # the normal start-up scene, needed for saving, comes with a cube
         bpy.data.objects.remove(o)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+
+
+def shoot(s, job):
+    fresh(s)
     sc = bpy.context.scene
     light, place = s.get("light", "day"), s.get("place", "town")
     world = {"town": town, "field": field}[place](light)
-    actors = {k: Actor(k, v) for k, v in s.get("cast", {}).items()}
     frames, dur = s["frames"], s["frames"] / FPS
-    cam = Camera(s.get("cam", {}), actors)
+    actors = {}
+    for k, v in s.get("cast", {}).items():
+        actors[k] = Actor(k, v, frames, actors)
+    cam = Camera(s.get("cam", {}), actors, dur)
     f0 = cam.focus(0)
     follow = LightRig(lights(light, cam.az, f0, min(2.2, max(.8, cam.h / 2.2))), cam)
     things = [*actors.values(), cam, follow]
@@ -803,29 +546,24 @@ def shoot(s, job):
     if "motes" in fx:
         things.append(Drift(f0, lens, "#FFE9A8", -.25, 320, .011, 6))
     homes = world["homes"]
-    sc.render.engine = "BLENDER_EEVEE"
-    sc.render.fps = FPS
-    w, h = job["size"]
-    sc.render.resolution_x, sc.render.resolution_y = w, h
-    sc.eevee.taa_render_samples = job["samples"]
-    sc.eevee.use_raytracing = False
-    sc.eevee.shadow_ray_count = 2
-    sc.view_settings.view_transform = "Standard"
-    sc.render.image_settings.file_format = "JPEG"
-    sc.render.image_settings.quality = 95
-    sc.render.use_persistent_data = True
+    quality(sc, job)
     picks = s.get("picks") or range(frames)
+    sc.render.use_motion_blur = not s.get("picks")  # stills are posed one by one, so there is no movement to blur
+    sc.render.motion_blur_shutter = job.get("shutter", .25)  # share of a frame the shutter is open; .22 measured
     for i in picks:
         t, u = i / FPS, i / max(1, frames - 1)
         for x in things:
             x.pose(t, u)
+            if isinstance(x, Actor):
+                x.keyframe(i)
+                continue
             for o in x.moving():
                 for path in ("location", "rotation_euler", "scale"):
                     o.keyframe_insert(path, frame=i)
-        for a in actors.values():
-            if a.cfg.get("vanish") is not None or a.cfg.get("appear") is not None or len(a.faces) > 1:
-                for o in a.root.children_recursive:
-                    o.keyframe_insert("hide_render", frame=i)
+                if o.type == "CAMERA":
+                    o.data.dof.keyframe_insert("focus_distance", frame=i)
+                    o.data.keyframe_insert("lens", frame=i)
+                    o.data.keyframe_insert("shift_y", frame=i)
         if world["bell"] and "bell" in fx:
             world["bell"].rotation_euler.x = .55 * math.sin(t * 5.5) * math.exp(-t * .15)
             world["bell"].keyframe_insert("rotation_euler", frame=i)
@@ -853,5 +591,7 @@ def shoot(s, job):
 if __name__ == "__main__":
     with open(sys.argv[sys.argv.index("--") + 1]) as f:
         JOB = json.load(f)
-    for shot in JOB["shots"]:
+    if JOB.get("studio"):
+        studio(JOB["studio"], JOB)
+    for shot in JOB.get("shots", []):
         shoot(shot, JOB)

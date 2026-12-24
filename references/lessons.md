@@ -1,9 +1,24 @@
 # Lessons (update after each video)
 - Walking characters: put the camera ahead of them (angle 40-50 for a left-to-right walk) or the face is lost.
 - Two people of different heights: use `on` [x, y] with `height` about 3.0.
+- The first test used "bell rings, freeze", which 10 of the first 20 YouTube results already used. Search YouTube before writing, not after.
+- The user liked the first test and asked for finer characters: rig-based bodies, more expressive motion, unique skins.
+- Hats, bangs and hands hide faces: preview a new look before using it.
 - Close shots of anyone with a raised arm: the hand can cover the face; use medium or full.
 - Extras behind the subject make the town feel alive; 2 or 3 are enough.
-- After a library change, `make.py <folder> --redo 0,12` re-renders only those shots; `--redo ""` keeps all frames. Without it, every shot is rendered again.
+- After a change to the Blender scripts, `make.py <folder> --redo 0,12` re-renders only those shots; `--redo ""` keeps all frames. Without it, every shot is rendered again.
 - Speed on the M1 Pro: about 1.6 frames/s, so 20 s of video takes 6 min and 150 s about 45 min. Rendering above 810x1440 or 16 samples looked the same and took 3-4 times longer.
 - Sound: effects and music duck 8 dB under speech. Without it a third of the words were nearly masked.
 - Gold or metal reflects the sky; keep metal values low.
+- The user prefers anime / chibi faces over western cartoon faces (2026-12-23). Current direction at the top of `characters.md`.
+- Hair casts no shadow, and fringes end above the eyes: shaded, half-covered eyes lost the expression at phone size.
+- Comic faces (startled, blank, pout) in a sad or tense shot make it a joke: use shock, scared, sad.
+- The user prefers one travelling camera with motion blur over many cuts (2026-12-23). It is the default.
+- Hair, two rejections: hugging the skull looked flat; many painted strands looked too detailed. What they asked for is low-poly, big, puffy, few pieces. Volume comes from distance off the head and a cut outline, not from detail.
+- Faces, one rejection: colored, glowing irises. Black eyes with one white dot, thin brows, tiny mouths.
+- Hollow hair shells: split both layers' panels along the same diagonal, or the inner one pokes through as dark slits. Start spikes under the surface.
+- When the eyes move or grow, check glasses, goggles and painted face marks (freckles, scar) too.
+- When the camera whips to someone else the lights move with it (automatic); before that, faces went dark.
+- A person who vanishes leaves an empty frame: have the camera end where a reaction is visible.
+- In a shot with several framings, keep people's heads turned towards where the camera will be, not where it starts.
+- With a hat on, hair starts under the brim and a parting is held below it (`shell` does this); check hats after any change to a fringe.

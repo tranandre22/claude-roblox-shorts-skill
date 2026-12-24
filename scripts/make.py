@@ -22,6 +22,8 @@ import time
 import imageio_ffmpeg
 import numpy as np
 
+import lib
+import paint
 import voice
 
 ROOT, FPS, RATE = voice.ROOT, 30, 48000
@@ -29,6 +31,14 @@ FF = imageio_ffmpeg.get_ffmpeg_exe()
 PARTS = ["hook", "exposition", "rising", "climax", "resolution"]
 BLENDER = next((p for p in (os.environ.get("BLENDER", ""), shutil.which("blender") or "",
                             "/Applications/Blender.app/Contents/MacOS/Blender") if p and os.path.exists(p)), None)
+
+
+def blender(job):
+    if not BLENDER:
+        die("Blender not found")
+    if not os.path.exists(lib.RIG):
+        die("the character rig is missing; see setup/import_rig.py")
+    return [BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.join(ROOT, "scripts/stage.py"), "--", job]
 
 
 def die(msg):
@@ -49,16 +59,51 @@ def validate(plan):
             die("the plan needs a '{}'".format(key))
     if len(plan.get("clues", [])) < 2:
         die("plant at least 2 clues for the twist")
-    cast = json.load(open(os.path.join(ROOT, "library/characters/cast.json")))
+    cast, fits = lib.cast(), lib.outfits()
     for i, s in enumerate(plan["shots"]):
         if not spoken(s.get("say", "")):
             die("shot {} has no words".format(i))
-        for who in s.get("cast", {}):
+        for who, cfg in s.get("cast", {}).items():
             if who.split("#")[0] not in cast:
                 die("shot {}: unknown character '{}'".format(i, who))
+            if cfg.get("outfit", cast[who.split("#")[0]]["outfit"]) not in fits:
+                die("shot {}: unknown outfit '{}'. Use: {}".format(i, cfg["outfit"], ", ".join(fits)))
+            then = cfg.get("then_act", [])
+            then = [then] if then and isinstance(then[0], str) else then
+            for a in [cfg.get("act", "idle")] + [x[0] for x in then]:
+                if a not in lib.acts():
+                    die("shot {}: unknown act '{}'. Use: {}".format(i, a, ", ".join(lib.acts())))
+            lib.face_steps(cfg)
+        for x, key in cues(s):
+            if isinstance(x.get(key) if isinstance(x, dict) else x[key], str):
+                cue_index(s, x[key])
+            elif not 0 <= (x.get(key, -1) if isinstance(x, dict) else x[key]) <= 1:
+                die("shot {}: a moment must be 0-1 or a spoken word such as \"@door\": {}".format(i, x))
+        for step in [s.get("cam", {}), *s.get("cam", {}).get("then", [])]:
+            if isinstance(step.get("on"), str) and step["on"] not in s.get("cast", {}):
+                die("shot {}: the camera looks at '{}', who is not in this shot".format(i, step["on"]))
+            for key, known in (("size", ("huge", "wide", "full", "medium", "close", "extreme")), ("move", ("push", "pull", "orbit", "slide", "rise", "still"))):
+                if step.get(key, known[0]) not in known:
+                    die("shot {}: unknown camera {} '{}'. Use: {}".format(i, key, step[key], ", ".join(known)))
+            if isinstance(step.get("how", "whip"), str) and step.get("how", "whip") not in ("whip", "glide"):
+                die("shot {}: camera 'how' is whip, glide or a number of seconds".format(i))
         for name, *_ in s.get("sfx", []):
             if not os.path.exists(sound(name)):
                 die("shot {}: sound '{}' is not in the library; add it with sfx.py".format(i, name))
+
+
+def originality(plan):
+    """The recorded search for similar stories: returns what is wrong with it, or None."""
+    o = plan.get("originality") or {}
+    if not o:
+        return "no originality check in the plan"
+    if o.get("for") != plan["rule"]:
+        return "the rule changed after the originality check"
+    if len(o.get("searches", [])) < 4 or not o.get("closest"):
+        return "the originality check needs 4 or more searches and the closest matches found"
+    if o.get("verdict") != "clear":
+        return "the originality check says this story is '{}'".format(o.get("verdict"))
+    return None
 
 
 def sound(name):
@@ -88,7 +133,42 @@ def timeline(plan, folder):
         if b - a < 6:
             die("shot '{}' lasts under 0.2 s; give it more words".format(s["say"]))
         s["start"], s["frames"] = a, b - a
+    k = 0
+    for s in plan["shots"]:  # "@word" becomes that word's place in the shot
+        for x, key in cues(s):
+            if isinstance(x[key], str):
+                x[key] = round(max(0, min(.98, ((words[k + cue_index(s, x[key])][1] - (.15 if key == "when" else 0)) * FPS - s["start"]) / s["frames"])), 4)  # the camera sets off early, to land on the word
+        k += len(spoken(s["say"]))
     return info, [[w[0], w[1], w[2], "*" in m] for w, m in zip(words, marked)], ends[-1]
+
+
+def cues(shot):
+    """Every place in a shot that holds a moment, as (list or dict, key)."""
+    for cfg in shot.get("cast", {}).values():
+        for key in ("then", "then_act"):
+            steps = cfg.get(key, [])
+            for x in [steps] if steps and isinstance(steps[0], str) else steps:
+                yield x, 1
+        for key in ("vanish", "appear"):
+            if key in cfg:
+                yield cfg, key
+    for x in shot.get("cam", {}).get("then", []):
+        yield x, "when"
+    for x in shot.get("sfx", []):
+        yield x, 1
+
+
+def bare(w):
+    return re.sub(r"\W", "", w.replace("’", "'")).lower()
+
+
+def cue_index(shot, cue):
+    """"@door" = the first time "door" is said in this shot, "@door#2" the second."""
+    word, _, nth = cue[1:].partition("#")
+    hits = [i for i, w in enumerate(spoken(shot["say"])) if bare(w) == bare(word)]
+    if len(hits) < int(nth or 1):
+        die("the moment '{}' is not a word in: {}".format(cue, shot["say"]))
+    return hits[int(nth or 1) - 1]
 
 
 def report(plan, words, total, info):
@@ -103,29 +183,46 @@ def report(plan, words, total, info):
     for part in PARTS:
         ss = [s for s in plan["shots"] if s["beat"] == part]
         print("  {:<11}{:>4.0f}% -{:>4.0f}%".format(part, ss[0]["start"] / total * 100, (ss[-1]["start"] + ss[-1]["frames"]) / total * 100))
-    if lens[0] > 2.5:
-        print("  note: first cut is later than 2.5 s")
-    if max(lens) > 4:
-        print("  note: a shot is longer than 4 s; split it")
+    first = plan["shots"][0]
+    if min([lens[0]] + [x["when"] * lens[0] for x in first.get("cam", {}).get("then", [])]) > 2.5:
+        print("  note: the picture first changes after 2.5 s")
+    # a new framing keeps the eye busy like a cut does, so what counts is the time between cuts or moves
+    marks = sorted([s["start"] / FPS for s in plan["shots"]] + [s["start"] / FPS + x["when"] * s["frames"] / FPS for s in plan["shots"] for x in s.get("cam", {}).get("then", [])] + [secs])
+    gaps = [b - a for a, b in zip(marks, marks[1:])]
+    print("cuts and camera moves: {:.0f}/min, longest hold {:.2f} s (studied: 14 cuts + 30 moves a minute)".format((len(marks) - 2) / secs * 60, max(gaps)))
+    if max(gaps) > 4:
+        print("  note: nothing changes for over 4 s; add a camera move or a cut")
+
+
+def scene(shot):
+    """What Blender needs for one shot, with every character written out in full."""
+    spec = {k: v for k, v in shot.items() if k in ("light", "place", "cast", "cam", "fx", "frames")}
+    spec["cast"] = {}
+    for who, cfg in shot.get("cast", {}).items():
+        full = lib.resolve(who, cfg)
+        spec["cast"][who] = {**cfg, "spec": full, "skin": paint.build(full), "faces": lib.face_steps(cfg)}
+    return spec
 
 
 def render(plan, folder, size, samples, draft, redo=None):
-    if not BLENDER:
-        die("Blender not found")
-    code = b"".join(open(os.path.join(ROOT, p), "rb").read() for p in ("scripts/stage.py", "library/characters/cast.json"))
+    code = b"".join(open(os.path.join(ROOT, "scripts", p), "rb").read() for p in ("stage.py", "people.py", "face.py", "hair.py", "wardrobe.py", "shapes.py"))
     jobs, memo = [], os.path.join(folder, "frames", "last.json")
     last = json.load(open(memo)) if os.path.exists(memo) else {}
     for i, s in enumerate(plan["shots"]):
-        spec = {k: v for k, v in s.items() if k in ("light", "place", "cast", "cam", "fx", "frames")}
+        spec = scene(s)
         tag = hashlib.sha256(code + json.dumps([spec, size, samples, draft], sort_keys=True).encode()).hexdigest()[:12]
         s["dir"] = os.path.join(os.path.abspath(folder), "frames", tag)
-        plain = hashlib.sha256(json.dumps([spec, size, samples, draft], sort_keys=True).encode()).hexdigest()[:12]
+        bare = {k: s.get(k) for k in ("light", "place", "cast", "cam", "fx", "frames")}  # the plan alone, without the library
+        plain = hashlib.sha256(json.dumps([bare, size, samples, draft], sort_keys=True).encode()).hexdigest()[:12]
         if redo is not None and i not in redo and plain in last:
             s["dir"] = last[plain]  # library changed, but this shot was not listed: keep its frames
         last[plain] = s["dir"]
         spec.update(id=i, dir=s["dir"])
         if draft:
-            spec["picks"] = sorted({int(s["frames"] * .15), int(s["frames"] * .9)})
+            n, stops = s["frames"], s.get("cam", {}).get("then", [])  # one still wherever the camera has settled, and one near the end
+            how = {"whip": .4, "glide": 1.1}
+            spec["picks"] = sorted({int(n * .15 if not stops or stops[0]["when"] > .3 else 0), int(n * .92),
+                                    *(min(n - 1, int(x["when"] * n + how.get(x.get("how", "whip"), x.get("how")) * FPS)) for x in stops)})
             s["picks"] = spec["picks"]
             done = all(os.path.exists(os.path.join(s["dir"], "{:04d}.jpg".format(p))) for p in spec["picks"])
         else:
@@ -145,8 +242,7 @@ def render(plan, folder, size, samples, draft, redo=None):
         path = os.path.join(folder, "job{}.json".format(k))
         json.dump({"size": size, "samples": samples, "shots": pile}, open(path, "w"))
         log = open(os.path.join(folder, "render{}.log".format(k)), "w")
-        procs.append((subprocess.Popen([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P",
-                                        os.path.join(ROOT, "scripts/stage.py"), "--", path], stdout=log, stderr=log), log.name))
+        procs.append((subprocess.Popen(blender(path), stdout=log, stderr=log), log.name))
     failed = [name for p, name in procs if p.wait() != 0]
     if failed:
         print(open(failed[0]).read()[-1500:])
@@ -158,8 +254,6 @@ def render(plan, folder, size, samples, draft, redo=None):
 
 def open_shot(plan, folder, which):
     """Save one shot as a .blend and open it in its own Blender window."""
-    if not BLENDER:
-        die("Blender not found")
     says = [re.sub(r"[^a-z' ]", "", s["say"].lower()) for s in plan["shots"]]
     if which.isdigit():
         hits = [int(which)] if int(which) < len(says) else []
@@ -171,10 +265,8 @@ def open_shot(plan, folder, which):
     i, s = hits[0], plan["shots"][hits[0]]
     path = os.path.join(os.path.abspath(folder), "shot{:02d}.blend".format(i))
     job = path[:-6] + ".json"
-    spec = {k: v for k, v in s.items() if k in ("light", "place", "cast", "cam", "fx", "frames")}
-    json.dump({"size": [1080, 1920], "samples": 16, "shots": [dict(spec, id=i, save=path)]}, open(job, "w"))
-    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.join(ROOT, "scripts/stage.py"),
-                        "--", job], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    json.dump({"size": [1080, 1920], "samples": 16, "shots": [dict(scene(s), id=i, save=path)]}, open(job, "w"))
+    r = subprocess.run(blender(job), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     os.remove(job)
     if r.returncode or "SAVED" not in r.stdout:
         die("could not save the shot\n" + r.stdout[-1500:])
@@ -196,7 +288,7 @@ def sheet(plan, folder):
     out = os.path.join(folder, "draft.jpg")
     subprocess.run([FF, "-y", "-v", "error", *args, "-filter_complex", chain + "".join("[a{}]".format(i) for i in range(len(files)))
                     + "xstack=inputs={}:layout={}:fill=black".format(len(files), pos), "-frames:v", "1", "-q:v", "3", out], check=True)
-    print("two stills per shot, in order, {} per row: {}".format(cols, out))
+    print("a still for every camera stop, in order, {} per row: {}".format(cols, out))
 
 
 def captions(words, total, folder):
@@ -272,7 +364,7 @@ def mix(plan, total, folder):
     return path
 
 
-def assemble(plan, words, total, folder):
+def assemble(plan, words, total, folder, mark=""):
     seq = os.path.join(folder, "sequence")
     shutil.rmtree(seq, ignore_errors=True)
     os.makedirs(seq)
@@ -296,7 +388,7 @@ def assemble(plan, words, total, folder):
                 w, h, FPS, d, f, s["start"] / FPS, n, last, n, n)
             last = "v{}".format(n)
     chain += ";[{}]ass={},format=yuv420p[v]".format(last, os.path.basename(subs))
-    out = os.path.abspath(os.path.join(folder, os.path.basename(os.path.abspath(folder)) + ".mp4"))
+    out = os.path.abspath(os.path.join(folder, os.path.basename(os.path.abspath(folder)) + mark + ".mp4"))
     subprocess.run([FF, "-y", "-v", "error", "-framerate", str(FPS), "-i", "sequence/%05d.jpg", "-i", os.path.basename(audio),
                     "-filter_complex", chain, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
                     "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -312,10 +404,16 @@ def main():
     p.add_argument("--draft", action="store_true")
     p.add_argument("--redo", help="after a library change, re-render only these shots, e.g. 0,12")
     p.add_argument("--open", metavar="SHOT", help="save one shot as a .blend and open it in Blender")
+    p.add_argument("--test", action="store_true", help="full render of a story that is not cleared as original; not for publishing")
     a = p.parse_args()
     folder = os.path.abspath(a.folder)
     plan = json.load(open(os.path.join(folder, "plan.json")))
     validate(plan)
+    problem = originality(plan)
+    if problem and not (a.check or a.draft or a.open or a.test):
+        die(problem + "; see references/originality.md (--test renders a private test anyway)")
+    if problem:
+        print("NOT READY TO PUBLISH: " + problem)
     info, words, total = timeline(plan, folder)
     report(plan, words, total, info)
     if a.check:
@@ -328,7 +426,7 @@ def main():
     if a.draft:
         sheet(plan, folder)
     else:
-        assemble(plan, words, total, folder)
+        assemble(plan, words, total, folder, "_TEST" if problem else "")
 
 
 if __name__ == "__main__":

@@ -1,32 +1,738 @@
 {
- "title": "The Bell Town",
+ "title": "The Bell Town (moving camera test)",
  "rule": "When the bell rings, freeze, or you disappear.",
  "twist": "The bell never took anyone. It let them out; the town was the trap.",
- "clues": ["the mayor moves during the bell and nothing happens to him", "the sister sneezed before she vanished"],
- "music": [["tense", 0, 12], ["warm", 13, 16]],
+ "clues": [
+  "the mayor moves during the bell and nothing happens to him",
+  "the sister sneezed before she vanished"
+ ],
+ "music": [
+  [
+   "tense",
+   0,
+   6
+  ],
+  [
+   "warm",
+   7,
+   8
+  ]
+ ],
+ "originality": {
+  "date": "2026-12-23",
+  "for": "When the bell rings, freeze, or you disappear.",
+  "verdict": "taken",
+  "searches": [
+   "youtube: in this town when the bell rings freeze or disappear roblox story",
+   "web: roblox animation in this town bell rings freeze or disappear",
+   "web: short story stand still when the bell rings or vanish",
+   "web: film or book, people disappear if they move when a bell tolls"
+  ],
+  "closest": [
+   {
+    "what": "10 of the first 20 YouTube results",
+    "same": "trigger: bell; rule: freeze",
+    "different": "most titles do not show a twist"
+   },
+   {
+    "what": "Still Day, in a compilation",
+    "same": "bells, everyone freezes",
+    "different": "penalty is turning to stone; no escape twist"
+   }
+  ]
+ },
  "shots": [
-  {"beat": "hook", "say": "In this town, when the bell rings,", "light": "day", "cam": {"on": [0, 13.5], "z": 9.6, "size": "wide", "tilt": -14, "angle": 12, "move": "pull", "speed": 14}, "fx": ["bell"], "sfx": [["bell_toll", 0, 0]]},
-  {"beat": "hook", "say": "you *freeze.*", "light": "day", "cam": {"on": [0, 1.0], "size": "wide", "height": 5.2, "z": 1.35, "tilt": 7, "angle": -14, "speed": 14},
-   "cast": {"hero": {"at": [0, 0], "act": "freeze", "face": "side"}, "baker": {"at": [-1.35, 1.2], "act": "freeze", "face": "scared"}, "florist": {"at": [1.3, 1.6], "act": "freeze", "face": "scared"}, "smith": {"at": [-0.3, 3.2], "act": "freeze"}}, "sfx": [["hit", 0, -8]]},
-  {"beat": "hook", "say": "Move, and you *disappear.*", "light": "day", "cam": {"on": "farmer", "size": "full", "angle": 18, "speed": 12},
-   "cast": {"farmer": {"act": "wave", "face": "happy", "then": ["shock", 0.38], "vanish": 0.55}, "baker": {"at": [-1.2, 2.0], "act": "freeze", "face": "scared"}, "florist": {"at": [1.3, 2.4], "act": "freeze", "face": "scared"}}, "sfx": [["vanish", 0.55, 0]]},
-  {"beat": "exposition", "say": "Last winter, my little sister sneezed.", "light": "snow", "fx": ["snow"], "cam": {"on": "sister", "size": "medium", "angle": -14, "speed": 9},
-   "cast": {"sister": {"act": "sneeze", "face": "sneeze", "scarf": true, "vanish": 0.84}, "hero": {"at": [0.72, 0.75], "scarf": false, "act": "freeze", "face": "side", "then": ["shock", 0.6], "turn": -25}}, "sfx": [["sneeze", 0.2, 2], ["vanish", 0.84, -2]]},
-  {"beat": "exposition", "say": "All I have left is her scarf.", "light": "snow", "fx": ["snow"], "cam": {"on": "hero", "size": "close", "angle": 16, "speed": 7}, "cast": {"hero": {"act": "hold", "face": "cry"}}},
-  {"beat": "rising", "say": "So every night, I stood still", "light": "night", "cam": {"on": "hero", "size": "full", "angle": -22, "move": "orbit", "speed": 12},
-   "cast": {"hero": {"act": "tremble", "face": "scared"}, "smith": {"at": [-1.3, 1.4], "act": "freeze", "face": "closed"}, "baker": {"at": [1.4, 1.8], "act": "freeze", "face": "closed"}}, "fx": ["bell"], "sfx": [["bell_toll", 0, -8]]},
-  {"beat": "rising", "say": "while the mayor counted who was left.", "light": "night", "cam": {"on": "mayor", "size": "medium", "height": 2.9, "angle": 14, "tilt": -8, "speed": 9}, "cast": {"mayor": {"act": "idle", "face": "smug", "look": -14}, "smith": {"at": [-0.95, 1.0], "act": "freeze", "face": "scared"}, "florist": {"at": [1.0, 1.4], "act": "freeze", "face": "scared"}}},
-  {"beat": "rising", "say": "But tonight, I kept my eyes open.", "light": "night", "cam": {"on": "hero", "size": "extreme", "speed": 22}, "cast": {"hero": {"act": "tense", "face": "closed", "then": ["determined", 0.45]}}, "sfx": [["heartbeat", 0, -2]]},
-  {"beat": "rising", "say": "The bell rang... and the mayor *moved.*", "light": "night", "fx": ["bell"], "cam": {"on": "mayor", "size": "full", "height": 3.4, "angle": 46, "tilt": -3, "speed": 10},
-   "cast": {"mayor": {"at": [-1.6, 1.8], "to": [0.9, 1.2], "act": "walk", "face": "smug"}, "hero": {"at": [-0.35, 2.7], "act": "freeze", "face": "side", "turn": 40}, "baker": {"at": [-1.5, 3.0], "act": "freeze", "face": "closed", "turn": 40}, "florist": {"at": [-2.6, 1.6], "act": "freeze", "face": "closed", "turn": 40}}, "sfx": [["bell_toll", 0, -3], ["steps", 0.2, -4]]},
-  {"beat": "rising", "say": "Nothing happened to him.", "light": "night", "cam": {"on": "hero", "size": "close", "angle": -20, "speed": 16}, "cast": {"hero": {"act": "tense", "face": "suspicious", "then": ["shock", 0.55]}, "mayor": {"at": [0.9, 2.2], "act": "walk", "turn": 200}}},
-  {"beat": "climax", "say": "So I did what nobody dares.", "light": "night", "cam": {"on": "hero", "size": "medium", "angle": 10, "tilt": -10, "speed": 14}, "cast": {"hero": {"act": "tense", "face": "scared", "then": ["determined", 0.5]}}, "sfx": [["heartbeat", 0, 0]]},
-  {"beat": "climax", "say": "I *ran.*", "light": "night", "cam": {"on": "hero", "size": "full", "angle": 28, "tilt": 2, "speed": 6, "shake": 1.2}, "cast": {"hero": {"at": [0, 5], "to": [0.6, -1.5], "act": "run", "face": "determined"}, "mayor": {"at": [-1.6, 5.2], "act": "reach", "face": "shock"}}, "sfx": [["whoosh", 0, 0], ["run", 0, 0]]},
-  {"beat": "climax", "say": "And everyone *else* disappeared.", "light": "night", "fx": ["collapse"], "flash": "out", "cam": {"on": "hero", "size": "wide", "height": 5.6, "z": 1.5, "angle": 20, "tilt": 9, "move": "pull", "speed": 22},
-   "cast": {"hero": {"at": [0, 0], "act": "idle", "face": "shock"}, "mayor": {"at": [-1.5, 2.2], "act": "reach", "face": "shock", "vanish": 0.5}, "baker": {"at": [1.5, 2.2], "act": "freeze", "face": "scared", "vanish": 0.3}, "smith": {"at": [-0.2, 4.4], "act": "freeze", "face": "scared", "vanish": 0.38}}, "sfx": [["vanish", 0.28, -3], ["rumble", 0.05, -5]]},
-  {"beat": "resolution", "say": "Then... somebody sneezed.", "light": "dawn", "place": "field", "fx": ["motes"], "flash": "in", "cam": {"on": "hero", "size": "close", "angle": -12, "speed": 8}, "cast": {"hero": {"act": "idle", "face": "sad", "then": ["shock", 0.72]}}, "sfx": [["sneeze", 0.6, 2]]},
-  {"beat": "resolution", "say": "The bell never took her.", "light": "dawn", "place": "field", "fx": ["motes"], "cam": {"on": "sister", "size": "medium", "angle": 10, "speed": 10}, "cast": {"sister": {"act": "wave", "face": "happy"}}},
-  {"beat": "resolution", "say": "It let her *out.*", "light": "dawn", "place": "field", "fx": ["motes"], "cam": {"on": [0, 0.1], "size": "full", "angle": -8, "z": 0.95, "move": "orbit", "speed": 9}, "cast": {"sister": {"at": [-0.36, -0.05], "act": "hug", "face": "happy", "turn": 48}, "hero": {"at": [0.38, 0.12], "act": "hug", "face": "cry", "turn": -48}}},
-  {"beat": "resolution", "say": "Would *you* have moved?", "light": "dawn", "place": "field", "fx": ["motes"], "cam": {"on": [-0.05, 0], "size": "medium", "height": 3.0, "z": 1.12, "angle": 4, "speed": 8}, "cast": {"hero": {"at": [0.27, 0.15], "act": "idle", "face": "smile"}, "sister": {"at": [-0.42, -0.1], "act": "idle", "face": "happy"}}}
+  {
+   "beat": "hook",
+   "say": "In this town, when the bell rings, you *freeze.* Move, and you *disappear.*",
+   "light": "day",
+   "fx": [
+    "bell"
+   ],
+   "cam": {
+    "on": [
+     0,
+     13.5
+    ],
+    "z": 9.6,
+    "size": "wide",
+    "tilt": -14,
+    "angle": 12,
+    "move": "push",
+    "speed": 6,
+    "then": [
+     {
+      "when": "@you",
+      "on": [
+       0,
+       1.0
+      ],
+      "size": "wide",
+      "height": 5.4,
+      "z": 1.35,
+      "tilt": 7,
+      "angle": -14,
+      "speed": 5
+     },
+     {
+      "when": "@Move",
+      "how": 0.6,
+      "on": "farmer",
+      "size": "full",
+      "height": 3.0,
+      "tilt": 3,
+      "angle": 16,
+      "speed": 8
+     }
+    ]
+   },
+   "cast": {
+    "farmer": {
+     "at": [
+      0,
+      0
+     ],
+     "act": "look_around",
+     "face": "calm",
+     "then_act": [
+      "wave",
+      "@Move"
+     ],
+     "then": [
+      [
+       "happy",
+       "@Move"
+      ],
+      [
+       "shock",
+       "@you#2"
+      ]
+     ],
+     "vanish": "@disappear"
+    },
+    "hero": {
+     "at": [
+      -1.5,
+      1.3
+     ],
+     "act": "freeze",
+     "face": "scared",
+     "gaze": [
+      1,
+      0
+     ]
+    },
+    "baker": {
+     "at": [
+      1.55,
+      1.2
+     ],
+     "act": "freeze",
+     "face": "scared"
+    },
+    "florist": {
+     "at": [
+      1.0,
+      3.0
+     ],
+     "act": "freeze",
+     "face": "scared"
+    },
+    "smith": {
+     "at": [
+      -1.2,
+      3.4
+     ],
+     "act": "freeze"
+    }
+   },
+   "sfx": [
+    [
+     "bell_toll",
+     0,
+     0
+    ],
+    [
+     "whoosh",
+     "@you",
+     -12
+    ],
+    [
+     "hit",
+     "@freeze",
+     -8
+    ],
+    [
+     "vanish",
+     "@disappear",
+     0
+    ]
+   ]
+  },
+  {
+   "beat": "exposition",
+   "say": "Last winter, my little sister sneezed.",
+   "light": "snow",
+   "fx": [
+    "snow"
+   ],
+   "cam": {
+    "on": "sister",
+    "size": "medium",
+    "height": 2.7,
+    "angle": -52,
+    "speed": 4,
+    "then": [
+     {
+      "when": 0.06,
+      "how": 1.3,
+      "size": "medium",
+      "height": 2.3,
+      "angle": -12,
+      "speed": 5
+     }
+    ]
+   },
+   "cast": {
+    "sister": {
+     "act": "sneeze",
+     "face": "confused",
+     "scarf": true,
+     "vanish": 0.84
+    },
+    "hero": {
+     "at": [
+      0.95,
+      0.85
+     ],
+     "scarf": false,
+     "act": "freeze",
+     "face": "calm",
+     "then": [
+      "shock",
+      0.6
+     ],
+     "then_act": [
+      "gasp",
+      0.62
+     ],
+     "look_at": "sister"
+    }
+   },
+   "sfx": [
+    [
+     "sneeze",
+     0.2,
+     2
+    ],
+    [
+     "vanish",
+     0.84,
+     -2
+    ]
+   ]
+  },
+  {
+   "beat": "exposition",
+   "say": "All I have left is her scarf.",
+   "light": "snow",
+   "fx": [
+    "snow"
+   ],
+   "cam": {
+    "on": "hero",
+    "size": "medium",
+    "angle": 40,
+    "speed": 5,
+    "then": [
+     {
+      "when": 0.12,
+      "how": 1.2,
+      "size": "close",
+      "angle": 8,
+      "speed": 6
+     }
+    ]
+   },
+   "cast": {
+    "hero": {
+     "act": "hold",
+     "face": "cry"
+    }
+   }
+  },
+  {
+   "beat": "rising",
+   "say": "So every night, I stood still while the mayor counted who was left. But tonight, I kept my eyes open.",
+   "light": "night",
+   "fx": [
+    "bell"
+   ],
+   "cam": {
+    "on": "hero",
+    "size": "full",
+    "angle": -30,
+    "move": "orbit",
+    "speed": 9,
+    "then": [
+     {
+      "when": "@mayor",
+      "on": "mayor",
+      "size": "medium",
+      "height": 2.7,
+      "angle": 18,
+      "tilt": -6,
+      "move": "push",
+      "speed": 6
+     },
+     {
+      "when": "@But",
+      "on": "hero",
+      "size": "close",
+      "angle": -14,
+      "tilt": 2,
+      "speed": 7
+     },
+     {
+      "when": "@kept",
+      "how": 0.7,
+      "on": "hero",
+      "size": "extreme",
+      "angle": 6,
+      "speed": 8
+     }
+    ]
+   },
+   "cast": {
+    "hero": {
+     "act": "freeze",
+     "face": "calm",
+     "eyes": "shut",
+     "then": [
+      "determined",
+      "@eyes"
+     ]
+    },
+    "smith": {
+     "at": [
+      -1.6,
+      1.6
+     ],
+     "act": "freeze",
+     "face": "calm",
+     "eyes": "shut"
+    },
+    "baker": {
+     "at": [
+      1.2,
+      2.6
+     ],
+     "act": "freeze",
+     "face": "calm",
+     "eyes": "shut"
+    },
+    "mayor": {
+     "at": [
+      3.1,
+      0.7
+     ],
+     "act": "idle",
+     "face": "smug",
+     "turn": 8
+    }
+   },
+   "sfx": [
+    [
+     "bell_toll",
+     0,
+     -8
+    ],
+    [
+     "whoosh",
+     "@mayor",
+     -14
+    ],
+    [
+     "whoosh",
+     "@But",
+     -14
+    ],
+    [
+     "heartbeat",
+     "@But",
+     -2
+    ]
+   ]
+  },
+  {
+   "beat": "rising",
+   "say": "The bell rang... and the mayor *moved.* Nothing happened to him.",
+   "light": "night",
+   "fx": [
+    "bell"
+   ],
+   "cam": {
+    "on": "mayor",
+    "size": "full",
+    "height": 3.3,
+    "angle": 50,
+    "tilt": -3,
+    "speed": 4,
+    "then": [
+     {
+      "when": "@mayor",
+      "how": "glide",
+      "size": "medium",
+      "height": 2.7,
+      "angle": 12,
+      "speed": 5
+     },
+     {
+      "when": "@Nothing",
+      "on": "hero",
+      "size": "close",
+      "angle": -18,
+      "tilt": 3,
+      "speed": 8
+     }
+    ]
+   },
+   "cast": {
+    "mayor": {
+     "at": [
+      -2.4,
+      1.6
+     ],
+     "to": [
+      1.6,
+      1.0
+     ],
+     "act": "walk",
+     "face": "smug"
+    },
+    "hero": {
+     "at": [
+      -0.6,
+      3.0
+     ],
+     "act": "freeze",
+     "face": "suspicious",
+     "gaze": [
+      -1,
+      0
+     ],
+     "then": [
+      "shock",
+      "@happened"
+     ],
+     "then_act": [
+      "gasp",
+      "@happened"
+     ]
+    },
+    "baker": {
+     "at": [
+      -2.2,
+      3.6
+     ],
+     "act": "freeze",
+     "face": "calm",
+     "eyes": "shut"
+    },
+    "florist": {
+     "at": [
+      1.2,
+      3.8
+     ],
+     "act": "freeze",
+     "face": "calm",
+     "eyes": "shut"
+    }
+   },
+   "sfx": [
+    [
+     "bell_toll",
+     0,
+     -3
+    ],
+    [
+     "steps",
+     0.1,
+     -4
+    ],
+    [
+     "whoosh",
+     "@Nothing",
+     -14
+    ]
+   ]
+  },
+  {
+   "beat": "climax",
+   "say": "So I did what nobody dares.",
+   "light": "night",
+   "cam": {
+    "on": "hero",
+    "size": "full",
+    "height": 2.9,
+    "angle": -50,
+    "tilt": -8,
+    "speed": 4,
+    "then": [
+     {
+      "when": 0.1,
+      "how": 1.2,
+      "size": "close",
+      "angle": 14,
+      "tilt": -4,
+      "speed": 8
+     }
+    ]
+   },
+   "cast": {
+    "hero": {
+     "act": "tremble",
+     "face": "scared",
+     "then": [
+      "determined",
+      0.5
+     ],
+     "then_act": [
+      "tense",
+      0.5
+     ]
+    }
+   },
+   "sfx": [
+    [
+     "heartbeat",
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "beat": "climax",
+   "say": "I *ran.* And everyone *else* disappeared.",
+   "light": "night",
+   "fx": [
+    "collapse"
+   ],
+   "flash": "out",
+   "cam": {
+    "on": "hero",
+    "size": "full",
+    "height": 3.0,
+    "angle": 76,
+    "tilt": 2,
+    "speed": 3,
+    "shake": 0.8,
+    "then": [
+     {
+      "when": "@And",
+      "how": 0.9,
+      "size": "wide",
+      "height": 5.6,
+      "z": 1.4,
+      "angle": 10,
+      "tilt": 8,
+      "move": "pull",
+      "speed": 10
+     }
+    ]
+   },
+   "cast": {
+    "hero": {
+     "at": [
+      0,
+      5
+     ],
+     "to": [
+      0.5,
+      -2.2
+     ],
+     "act": "run",
+     "face": "determined"
+    },
+    "mayor": {
+     "at": [
+      -1.8,
+      4.6
+     ],
+     "act": "reach",
+     "face": "angry",
+     "vanish": 0.86
+    },
+    "baker": {
+     "at": [
+      1.9,
+      2.4
+     ],
+     "act": "freeze",
+     "face": "scared",
+     "vanish": 0.66
+    },
+    "smith": {
+     "at": [
+      -1.5,
+      1.6
+     ],
+     "act": "freeze",
+     "face": "scared",
+     "vanish": 0.74
+    }
+   },
+   "sfx": [
+    [
+     "whoosh",
+     0,
+     0
+    ],
+    [
+     "run",
+     0,
+     0
+    ],
+    [
+     "rumble",
+     0.3,
+     -5
+    ],
+    [
+     "vanish",
+     0.66,
+     -3
+    ]
+   ]
+  },
+  {
+   "beat": "resolution",
+   "say": "Then... somebody sneezed. The bell never took her.",
+   "light": "dawn",
+   "place": "field",
+   "fx": [
+    "motes"
+   ],
+   "flash": "in",
+   "cam": {
+    "on": "hero",
+    "size": "close",
+    "angle": -30,
+    "speed": 5,
+    "then": [
+     {
+      "when": 0.08,
+      "how": 1.2,
+      "angle": 10,
+      "speed": 4
+     },
+     {
+      "when": "@The",
+      "on": "sister",
+      "size": "medium",
+      "angle": -12,
+      "speed": 6
+     }
+    ]
+   },
+   "cast": {
+    "hero": {
+     "act": "idle",
+     "face": "sad",
+     "then": [
+      "shock",
+      "@sneezed"
+     ],
+     "then_act": [
+      "gasp",
+      "@sneezed"
+     ]
+    },
+    "sister": {
+     "at": [
+      2.6,
+      0.4
+     ],
+     "act": "wave",
+     "face": "laugh",
+     "turn": -8
+    }
+   },
+   "sfx": [
+    [
+     "sneeze",
+     0.38,
+     2
+    ],
+    [
+     "whoosh",
+     "@The",
+     -14
+    ]
+   ]
+  },
+  {
+   "beat": "resolution",
+   "say": "It let her *out.* Would *you* have moved?",
+   "light": "dawn",
+   "place": "field",
+   "fx": [
+    "motes"
+   ],
+   "cam": {
+    "on": [
+     0,
+     0.1
+    ],
+    "size": "full",
+    "angle": -42,
+    "z": 0.95,
+    "move": "push",
+    "speed": 4,
+    "then": [
+     {
+      "when": "@her",
+      "how": 1.5,
+      "on": [
+       0.12,
+       0
+      ],
+      "size": "medium",
+      "height": 2.95,
+      "z": 1.0,
+      "angle": 3,
+      "speed": 4
+     }
+    ]
+   },
+   "cast": {
+    "sister": {
+     "at": [
+      -0.45,
+      -0.05
+     ],
+     "act": "hug",
+     "face": "happy",
+     "turn": 52,
+     "then": [
+      "laugh",
+      "@Would"
+     ]
+    },
+    "hero": {
+     "at": [
+      0.5,
+      0.1
+     ],
+     "act": "hug",
+     "face": "cry",
+     "turn": -52,
+     "then": [
+      "happy",
+      "@Would"
+     ]
+    }
+   }
+  }
  ]
 }

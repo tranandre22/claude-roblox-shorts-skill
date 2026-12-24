@@ -91,6 +91,16 @@ def git():
         OK if code == 0 else MISSING, "install Apple Command Line Tools; if already installed, move the old folder aside first"
 
 
+def rig():
+    good = os.path.exists(os.path.join(LIBRARY, "rig", "r15.blend"))
+    return "ready" if good else "not imported", OK if good else MISSING, "get it free at mrxen0.gumroad.com/l/xrdqsb, then run setup/import_rig.py"
+
+
+def painter():
+    code, out = venv("import PIL;print('Pillow', PIL.__version__)")
+    return out if code == 0 else "not found", OK if code == 0 else MISSING, "install pillow in .venv"
+
+
 def characters():
     try:
         with open(os.path.join(LIBRARY, "characters", "cast.json")) as f:
@@ -119,6 +129,8 @@ CHECKS = [
     ("blender", blender),
     ("voice", voices),
     ("git", git),
+    ("rig", rig),
+    ("painter", painter),
     ("characters", characters),
     ("sounds", sounds),
 ]

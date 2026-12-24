@@ -1,0 +1,7 @@
+{"note": "splashes of paint over the clothes",
+ "paint": [
+  {"on": ["torso", "arms", "legs"], "side": "around", "shape": "splash", "count": 2, "grain": 0.16, "color": "#FF4F6D", "seed": 0},
+  {"on": ["torso", "arms", "legs"], "side": "around", "shape": "splash", "count": 2, "grain": 0.16, "color": "#FFC83D", "seed": 1},
+  {"on": ["torso", "arms", "legs"], "side": "around", "shape": "splash", "count": 2, "grain": 0.16, "color": "#37C6F4", "seed": 2},
+  {"on": ["torso", "arms", "legs"], "side": "around", "shape": "splash", "count": 2, "grain": 0.16, "color": "#6BD66B", "seed": 3}
+ ]}

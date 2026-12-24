@@ -1,0 +1,10 @@
+{"note": "charcoal body with burning cracks, for a villain",
+ "paint": [
+  {"on": "all", "color": "#1E171A"},
+  {"on": "all", "shape": "camo", "count": 8, "fill": 0.4, "color": "#2D2226"},
+  {"on": "body", "side": "around", "shape": "cracks", "count": 4, "width": 0.06, "color": "#C4300F", "seed": 5},
+  {"on": "body", "side": "around", "shape": "cracks", "count": 4, "width": 0.028, "color": "#FFB238", "seed": 5},
+  {"on": "head", "side": "front", "shape": "poly", "points": [[-1, 1], [1, 1], [1, 0.55], [0.5, 0.7], [0, 0.5], [-0.5, 0.7], [-1, 0.55]], "color": "#0E0A0C"},
+  {"on": ["hands", "feet"], "shape": "flames", "side": "around", "height": 1, "count": 3, "color": "#E8541A"},
+  {"on": ["hands", "feet"], "shape": "flames", "side": "around", "height": 0.6, "count": 3, "color": "#FFC23A"}
+ ]}

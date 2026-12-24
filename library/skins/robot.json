@@ -1,0 +1,9 @@
+{"note": "metal panels, rivets and a chest light",
+ "paint": [
+  {"on": "all", "color": "#B9C2CC"},
+  {"on": "all", "side": "around", "shape": "rect", "at": [0, -0.9], "size": [1, 0.08], "color": "#6C7683"},
+  {"on": "body", "side": "around", "shape": "rect", "at": [0, 0], "size": [0.72, 0.72], "round": 0.08, "color": "#97A3B0"},
+  {"on": "body", "side": "around", "shape": "oval", "at": [-0.85, 0.85], "size": 0.07, "color": "#4B5561", "both": true},
+  {"on": "chest", "side": "front", "shape": "oval", "at": [0, 0.05], "size": 0.55, "color": "#2B333C"},
+  {"on": "chest", "side": "front", "shape": "oval", "at": [0, 0.05], "size": 0.42, "color": "#38E1FF"}
+ ]}

@@ -63,7 +63,29 @@ Do not re-watch the videos; use these files. Scripts are described, not copied. 
 - v3, v4, v5 share one structure: outcast hero, bully with status, friend or parent hurt, weakness turns out to be the strongest power, parent knew all along.
 - Clues are planted early and paid off late: 2-4 per video.
 
+## The moving-camera style (v6, measured 2026-12-23) - the house style now
+v6 = 803esKLO4PI, 46.6 s, 1,399 frames at 144x256. The user prefers its camera, motion blur and faces over v1-v5.
+- 11 hard cuts (14/min, against 30-55 in v1-v5). Median shot 2.1 s, longest 15.8 s. Three characters talk inside that one shot.
+- What replaces cuts: about 25 fast camera moves (32/min). Typical move 8-11 frames (0.3-0.37 s) and 1 to 1.4 frame widths of travel.
+- Speed of a move is a smooth bell: 91, 120, 136, 133, 111, 80, 49, 23 px per frame at 540 wide. Peak about 25% of the width per frame, gone 3-4 frames later.
+- Between moves the camera never stops: median drift 3.6 %/s sideways (includes some character motion); still in under 4% of frames.
+- Motion blur: streak length is 19-25% of that frame's movement (median 21-22%) in the two moves that read cleanly, so a shutter open about 0.22 of a frame. Only fast frames look blurred.
+- Eyes there: about 25-30% of the head's width each but only 13% of its height; iris about 60% of the eye's width, near black, cut flat by the lid; no outline underneath; crease line above the lid; mouth about 10% of the head's width.
+
+## Marketplace hair (v7, GphOsjYhfc4, 18.6 s, 10 cuts, 32/min)
+A street sign in it names a Roblox game, so it looks recorded in Roblox itself with Marketplace items on. What gives that hair its volume:
+- the hairdo is about 1.6x as wide as the head (short style) or 1.35x (long style);
+- rows of pointed leaf-shaped locks overlap like roof tiles; each is dark at its root and bright at its tip;
+- fine painted strand lines, shade painted in where locks overlap, one or two loose locks breaking the outline.
+Superseded: the user found our version of this too detailed. See the next section.
+
+## Hair and faces the user wants (3 pictures, 2026-12-23) - the house look now
+- Hair: one flat color with soft gradients; a big smooth shell off the head; bangs cut into a few large uneven triangles; a few chunky curved spikes and a loose tuft; the back hangs behind the face with a zigzag edge.
+- Faces: solid black irises touching the lid, one white dot or none, thick lid tapering into a wing, thin tilted brows, tiny mouths, no lower outline.
+- Share of head size: eye about 27% wide (38% with lashes), 28% high when shy and 10% when mean; eye centers 44% of the head's width apart and 38% up from the chin; mouth 14% up. Read by hand, about +/-10%.
+
 ## Limits
+- v6 and v7: moves include some character motion; blur rests on 15 frames of 2 moves; 3 other moves gave scattered readings (7-71%) because characters crossed the picture; eye and hair ratios read off stills by hand, about +/-10%.
 - Five successes, no flops: these are shared traits, not proven causes of views.
 - Cuts were checked by eye; allow +/-2 per video. Camera labels are fitted by software and less certain in fast shots.
 - Loudness is approximate. Voice pitch (median 188-222 Hz) includes some music.

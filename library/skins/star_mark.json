@@ -1,0 +1,5 @@
+{"note": "glowing star birthmark on cheek and both hands",
+ "paint": [
+  {"on": "head", "side": "front", "shape": "star", "at": [0.42, -0.58], "size": 0.12, "color": "#FFD84A"},
+  {"on": "hands", "side": ["outer", "front"], "shape": "star", "size": 0.6, "color": "#FFD84A"}
+ ]}

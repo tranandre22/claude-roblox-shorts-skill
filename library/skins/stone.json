@@ -1,0 +1,8 @@
+{"note": "turned to stone: grey, speckled, cracked",
+ "paint": [
+  {"on": "all", "color": "#8E9196"},
+  {"on": "all", "shape": "camo", "count": 7, "fill": 0.45, "color": "#7A7D84", "opacity": 0.6},
+  {"on": "all", "shape": "camo", "count": 14, "fill": 0.25, "color": "#A5A8AC", "opacity": 0.5},
+  {"on": "body", "side": "around", "shape": "cracks", "count": 3, "width": 0.025, "color": "#3E4046"},
+  {"on": "head", "side": ["right", "left", "back"], "shape": "cracks", "count": 3, "width": 0.02, "color": "#3E4046"}
+ ]}

@@ -1,0 +1,7 @@
+{"note": "ice skin with snow stars",
+ "paint": [
+  {"on": "all", "color": "#BFE3F5"},
+  {"on": "body", "side": "all", "shape": "gradient", "from": -1, "to": 0.5, "color": "#5FA8DC", "opacity": 0.8},
+  {"on": "body", "side": "around", "shape": "cracks", "count": 2, "width": 0.02, "color": "#FFFFFF"},
+  {"on": "chest", "side": "front", "shape": "star", "points": 6, "inner": 0.35, "at": [0, 0.05], "size": 0.6, "color": "#FFFFFF"}
+ ]}
