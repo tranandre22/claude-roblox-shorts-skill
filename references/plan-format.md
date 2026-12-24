@@ -1,6 +1,6 @@
 # plan.json options
 
-Top level: `title`, `rule`, `twist`, `clues` (2+), `shots`, `music` (list of `[name, first shot, last shot]`, using `music_<name>`), `originality` (see [originality.md](originality.md)), optional `music_gain` (dB), `duck` (dB effects and music dip under speech, default 8), `tail` (seconds held after the last word, default 0.8), `voice` (overrides for voice.py).
+Top level: `title`, `rule`, `twist`, `clues` (2+), `shots`, `music` (list of `[name, first shot, last shot]`, using `music_<name>`), `originality` (see [originality.md](originality.md)), optional `music_gain` (dB), `duck` (dB effects and music dip under speech, default 8), `tail` (seconds held after the last word, default 0.8), `voice` (overrides for voice.py), `looks` (a character's look for the whole video, set once: `{"hero": {"hair": ["windswept", "#35211B"]}, "mayor": {"without": ["tophat"]}}`; takes `hair`, `outfit`, `colors`, `body`, `extras`, `without`).
 
 Each shot:
 | Key | Meaning |

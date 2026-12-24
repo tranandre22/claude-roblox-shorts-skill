@@ -36,6 +36,6 @@ To let the user look around a scene: `scripts/make.py projects/<name> --open <sh
 
 ## Growing the library (reuse first)
 - Sound: `scripts/sfx.py <name> <seconds> "<description>"`. See `library/sounds/index.json` for what exists. Music is named `music_<name>`.
-- Character, face, outfit or skin: data only, no code; see `references/characters.md`. To paint a new look, use the `roblox-skin` skill (`.claude/skills/roblox-skin/SKILL.md`).
+- Character, face, outfit or skin: data only, no code; see `references/characters.md`. To paint a new look, use the `roblox-skin` skill (`.claude/skills/roblox-skin/SKILL.md`). For a new hair from pictures, use `roblox-hair` (`.claude/skills/roblox-hair/SKILL.md`).
 - Place, light, act or effect: add a small function or table row in `scripts/stage.py` (acts: `scripts/people.py`, clothing pieces: `scripts/wardrobe.py`), then document it in `references/plan-format.md`.
 - After each video, add its rule and twist to `library/stories.json`, and note what the user liked or disliked in `references/lessons.md`, and follow it next time.

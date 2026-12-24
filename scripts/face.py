@@ -305,7 +305,7 @@ class Face:
             shut_key.value = 0 if self.closed[i] else v * blink
             talk_key.value = v * talk
 
-    def keyframe(self, i):
+    def keyframe(self, i, on=True):
         for _, *keys in self.steps:
             for k in keys:
                 if k:
@@ -366,6 +366,8 @@ class Pictures:
         self.now = (self.shut if blink > .5 else self.said if talk > .45 else self.main)[i]
         self.show()
 
-    def keyframe(self, i):
+    def keyframe(self, i, on=True):
         for o in self.main + self.shut + self.said:
+            o.hide_render = o.hide_viewport = not on or o is not self.now
             o.keyframe_insert("hide_render", frame=i)
+            o.keyframe_insert("hide_viewport", frame=i)

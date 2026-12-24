@@ -9,6 +9,7 @@
 Only new or changed shots are rendered again. Voice takes are cached, so they cost credits once.
 """
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -47,6 +48,17 @@ def die(msg):
 
 def spoken(text):
     return [w for w in re.sub(r"\[[^\]]*\]", " ", text).split()]
+
+
+def dress(plan):
+    """`looks`: how a character looks in this whole video. A shot can still say otherwise."""
+    looks = plan.get("looks", {})
+    seen = {who for s in plan["shots"] for who in s.get("cast", {})}
+    for who in looks:
+        if who not in seen:
+            die("looks: '{}' is in no shot".format(who))
+    for s in plan["shots"]:
+        s["cast"] = {who: {**looks.get(who, {}), **cfg} for who, cfg in s.get("cast", {}).items()}
 
 
 def validate(plan):
@@ -206,6 +218,7 @@ def scene(shot):
 
 def render(plan, folder, size, samples, draft, redo=None):
     code = b"".join(open(os.path.join(ROOT, "scripts", p), "rb").read() for p in ("stage.py", "people.py", "face.py", "hair.py", "wardrobe.py", "shapes.py"))
+    code += b"".join(open(x, "rb").read() for x in sorted(glob.glob(os.path.join(ROOT, "library", "hair", "*.py"))))
     jobs, memo = [], os.path.join(folder, "frames", "last.json")
     last = json.load(open(memo)) if os.path.exists(memo) else {}
     for i, s in enumerate(plan["shots"]):
@@ -408,6 +421,7 @@ def main():
     a = p.parse_args()
     folder = os.path.abspath(a.folder)
     plan = json.load(open(os.path.join(folder, "plan.json")))
+    dress(plan)
     validate(plan)
     problem = originality(plan)
     if problem and not (a.check or a.draft or a.open or a.test):

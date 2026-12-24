@@ -5,9 +5,16 @@ Places on the head are (angle, down):
   angle  degrees around the head: 90 = face, 270 = back, 0 = the character's right ear, 180 = the left ear
   down   0 = top of the head, .4 = where the sides begin (z 4.75), 1 = chin (z 3.9), 1.5 = mid chest
 Eyes fill angles 45-81 and 99-135, from down .57 to .75; brows sit at about .5.
+
+Every library/hair/build_<name>.py is a style too: a sculpted model, also there as a ready .blend file.
 """
+import functools
+import glob
+import importlib
 import math
+import os
 import random
+import sys
 
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -358,7 +365,47 @@ def bald(w, h):
     pass
 
 
+MODELS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "library", "hair")
+
+
+def sculpted(w, h, name):
+    """A finished model from library/hair/, in this character's colors. `streak` colors its darker clumps, `tip` the ends."""
+    if MODELS not in sys.path:
+        sys.path.append(MODELS)
+    m = importlib.import_module("clumps").pieces(importlib.import_module("build_" + name))
+    for hang in sorted(set(m.hangs), key=str):  # the fixed part, then each part that sways by itself
+        home, seen = Vector(hang or (0, 0, 0)), {}
+        for f, k in zip(m.f, m.piece):
+            if m.hangs[k] != hang or w.hat and max(m.v[i].z for i in f) > 5.35:  # buns and tufts have no room under a hat
+                continue
+            if w.hat and min(m.shade[i] for i in f) < .56 * m.tones[k] and max((under_hat(m.v[i]) - m.v[i]).length for i in f) > .004:
+                continue  # the dark underside of a clump that the hat presses flat would show through it as patches
+            for i in f:
+                if i not in seen:
+                    seen[i] = w.point((under_hat(m.v[i]) if w.hat else m.v[i]) - home, m.shade[i], m.end[i])
+            w.face([seen[i] for i in f], w.streak if m.tones[k] < .97 else w.color)
+        at = w.a.dangle(h, hang, 6) if hang else h
+        if hang:
+            at["calm"] = .3 if hang[1] > 0 else .5  # tresses on the chest stay close to it
+        w.build(at)
+
+
+def under_hat(p):
+    """Press a point down so that a hat fits over it. Layers get thinner but keep their order, or they would flicker through each other."""
+    far = math.hypot(p.x, p.y)
+    if p.z > SIDE:
+        k = math.hypot(far / (R + .03), (p.z - SIDE) / (TOP + .02 - SIDE))
+        s = (1 + (k - 1) * .12) / k if k > 1 else 1
+        return Vector((p.x * s, p.y * s, SIDE + (p.z - SIDE) * s))
+    room = R + .03 + .7 * (SIDE - p.z)  # must meet the part above without a jump, or the layers cut through each other at the brim
+    s = (room + (far - room) * (.12 + min(.88, 4 * (SIDE - p.z)))) / far if far > room else 1
+    return Vector((p.x * s, p.y * s, p.z))
+
+
 STYLES = {f.__name__: f for f in (messy, fluffy, short, swept, curtain, wolf, bob, long, ponytail, pigtails, bun, curly, mohawk, bald)}
+for path in glob.glob(os.path.join(MODELS, "build_*.py")):
+    name = os.path.basename(path)[6:-3]
+    STYLES[name] = functools.partial(sculpted, name=name)
 
 
 def hair(actor, hat=False):

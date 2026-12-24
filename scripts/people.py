@@ -554,7 +554,8 @@ class Actor:
             self.move(s + "foot", (m * p[s + "x"], p[s + "y"], p[s + "z"]))
             self.turn(s + "foot", rot(rad(p[s + "toe"]), 3, "X"))
         for (o, _, _), (x, z) in zip(self.swing, p["swing"]):
-            o.rotation_euler = (rad(max(-95, min(95, x if o.location.y > .3 else -x))), rad(z), 0)
+            k = o.get("calm", 1)  # long hair swings less than cloth
+            o.rotation_euler = (rad(max(-95, min(95, x if o.location.y > .3 else -x))) * k, rad(z) * k, 0)
         self.face.pose(t, self.dur, p["blink"], p["talk"])
         v, ap = self.cfg.get("vanish"), self.cfg.get("appear")
         self.on = (v is None or u < v) and (ap is None or u >= ap)
@@ -569,13 +570,13 @@ class Actor:
                 pb.keyframe_insert("location", frame=i)
         for o, *_ in self.swing:
             o.keyframe_insert("rotation_euler", frame=i)
-        self.face.keyframe(i)
         if self.on != self.visible:
             self.visible = self.on
             for o in self.root.children_recursive:
                 o.hide_render = o.hide_viewport = not self.on
                 o.keyframe_insert("hide_render", frame=i)
                 o.keyframe_insert("hide_viewport", frame=i)
+        self.face.keyframe(i, self.on)  # last: the loop above switches every face picture on or off at once
 
     def eyes(self):
         """Where the eyes are now, in the world."""

@@ -14,7 +14,7 @@ Every body is the R15 rig in `library/rig/` (setup: `setup/import_rig.py`). Unit
 | Key | Meaning |
 |---|---|
 | `skin` | color (eyes are always black) |
-| `hair` | [style, color, tie color, options]. Styles: messy, fluffy, short, swept, curtain, wolf, bob, long, ponytail, pigtails, bun, curly, mohawk, bald. Options: `streak` color, `tip` color, `seed` (another arrangement), `volume` (1; .5 flatter, 1.4 huge) |
+| `hair` | [style, color, tie color, options]. Styles: messy, fluffy, short, swept, curtain, wolf, bob, long, ponytail, pigtails, bun, curly, mohawk, bald, and the sculpted ones: windswept, loopbuns, longwaves, ashswirl, slickback, choppy, sidepart, flipbob (see below). Options: `streak` color, `tip` color, `seed` (another arrangement), `volume` (1; .5 flatter, 1.4 huge) |
 | `look` | eye shape: sharp, soft (kids), glam (lashes), sweet (kids with lashes), tired (cool or cruel), plain (background people); or your own numbers |
 | `size`, `head`, `arms` | overall height (1 = adult), head size (1.2 adult, 1.4 child, 1.55 small child), arm width (0.7 normal, 0.95 strong) |
 | `outfit`, `colors` | outfit name; colors replace the outfit's own (`main`, `trim`, `pants`, `shoes`...) |
@@ -39,6 +39,20 @@ A cast member without `eyes` (ember_king: black skin, dark ink would vanish) get
 An outfit = default colors + paint layers + 3D pieces. Recolor one with `colors` before making another.
 Pieces: tops: hood hem collar lapels buttons jacket cuffs tie bow apron straps plate pads. Legs: belt skirt (`pleats`) cargo baggy warmers hipchain. Feet: shoes sneakers boots. Neck and back: scarf bandana (hides the mouth) chain (`pendant` star moon cross drop) medal cape backpack. Head: beanie (`ears` cat or bear, `patch`) cap tophat crown straw wizard horns headband headphones clips (`at` [[angle, height, bar star ball heart]]) goggles glasses eyepatch ears beard moustache. Scarf, cape, headband, bandana ends, tails and long hair swing by themselves.
 New hair style: a short function in `scripts/hair.py` built from `shell` (a hollow piece with a cut edge: gap, tip, gap, tip ... as angle and height), `spike`, `flicks`, `puff`, `back` (long, sways), `tail`, `sprout`. Shade is added by itself. Few big pieces beat many small ones.
+
+## Sculpted hair (`library/hair/`)
+Worn by the cast since 2026-12-24 (user's choice): hero, sister, mayor, farmer, smith, florist, baker, star_girl. Mayor, farmer and smith wear no hat or beard any more; add one back in a plan with `extras`, e.g. `[["tophat", {"color": "#17121E", "trim": "#7B2335"}]]`.
+Finished models made from the user's reference pictures (own designs, not copies), in more detail than the house-style shells. Wear them like any other style: `"hair": ["loopbuns", "#E9D9C0"]`. `streak` colors the darker clumps, `tip` fades the ends into another color (patchy on top of `loopbuns`, whose clumps end at the buns); `seed` and `volume` do nothing.
+- `windswept`: short, big layered clumps, flicked tips, parted fringe
+- `loopbuns`: center part, wispy fringe, two high buns made of loops (left out under a hat)
+- `longwaves`: off-center part, forehead free, wavy tresses over the chest, long layered back; the long parts sway
+- `ashswirl`: short and shaggy, clumps fan out from a swirl at the front, tips curl up, two sprouts, pointed neck. Made for a light tip: `["ashswirl", "#1B1B1E", "", {"tip": "#8E8E93"}]`
+- `slickback`: lifted off the forehead and combed back into layered points, close undercut with sideburns, one loose forelock. `streak` colors only the undercut
+- `choppy`: short textured crop, thick pointed tufts, front standing up off a free forehead, two tufts dropping onto it
+- `sidepart`: neat side part, broad smooth clumps swept over the top, darker undercut with long sideburns. `streak` colors only the undercut. Blonde: `#CBA078`
+- `flipbob`: round bob to the shoulders, one big swept bang that curls beside the eye and a small one that flicks out, ends rolled into curls, a sprout on the crown (left out under a hat). Pink: `#D8949C`
+
+`<name>.blend` is the model as a Blender asset, with a `_Light` version under 4,000 triangles; `r15_with_<name>.blend` is the rig wearing it. They are not in git: `scripts/hairlab.py save <name>` rebuilds them. To make a new one, use the `roblox-hair` skill (`.claude/skills/roblox-hair/SKILL.md`).
 
 ## Skins: painting the rig
 A skin is `library/skins/<name>.json`: a note and a list of paint layers, drawn in order straight onto the rig's texture. Ready: freckles, scar, stone, ember, frost, robot, star_mark, painter.

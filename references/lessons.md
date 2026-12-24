@@ -23,3 +23,6 @@
 - In a shot with several framings, keep people's heads turned towards where the camera will be, not where it starts.
 - With a hat on, hair starts under the brim and a parting is held below it (`shell` does this); check hats after any change to a fringe.
 - Cutting drawn eyes from a sheet: check them on dark skin; leftover light rims only show there. Tears, sweat and sparkles must stay within .42 of the face's middle or hair hides them.
+- Camera circling a runner: keep people off the side it travels along, or they fill the frame as it passes. If they are needed at the end, give them `appear` for just after the camera has gone by.
+- Gold "confused" reads as angry when the head is lowered; after a mistake (the sneeze) use "scared".
+- Stills miss what happens on a character's first frame and after a vanish: tile 6 frames a second of the finished clip and look.

@@ -43,10 +43,15 @@ def acts():
         return re.findall(r"\w+", f.read().split("for f in (", 1)[1].split(")}", 1)[0])
 
 
+def sculpted():
+    """Names of the finished hair models: every library/hair/build_<name>.py."""
+    return sorted(f[6:-3] for f in os.listdir(os.path.join(ROOT, "library", "hair")) if f.startswith("build_") and f.endswith(".py"))
+
+
 def hairs():
-    """Names of every hair style in hair.py."""
+    """Names of every hair style: the ones in hair.py and the models in library/hair/."""
     with open(os.path.join(ROOT, "scripts", "hair.py")) as f:
-        return re.findall(r"\w+", f.read().split("STYLES = {f.__name__: f for f in (", 1)[1].split(")}", 1)[0])
+        return re.findall(r"\w+", f.read().split("STYLES = {f.__name__: f for f in (", 1)[1].split(")}", 1)[0]) + sculpted()
 
 
 def fill(x, colors):

@@ -18,7 +18,7 @@ Built 2026-12-23
 
 Characters rebuilt (same day, after the user approved the test and asked for finer characters)
 - Bodies are the R15 rig by MrXen0. Free for commercial and other use, not to be sold; its script may not be passed on. So `library/rig/r15.blend` stays out of git and `setup/import_rig.py` rebuilds it from the user's download, without the script and with a full paint layout.
-- 27 faces, 19 outfits, 14 hair styles, 8 painted skins, 39 acts, 18 characters, all data or small functions: `characters.md`. Restyled as anime / chibi with streetwear after the user sent reference pictures: `face.py`, `hair.py`. Second skill `roblox-skin` paints new looks.
+- 27 faces, 19 outfits, 14 hair styles (plus the sculpted ones), 8 painted skins, 39 acts, 18 characters, all data or small functions: `characters.md`. Restyled as anime / chibi with streetwear after the user sent reference pictures: `face.py`, `hair.py`. Second skill `roblox-skin` paints new looks.
 - Originality gate: `originality.md`, `library/stories.json`; make.py refuses a final video without a clear verdict (`--test` for private tests).
 - The bell story's rule is taken (10 of the first 20 YouTube results). Use it for tests only.
 
@@ -39,9 +39,16 @@ Picture faces (2026-12-23; the user asked for finished face images that are swap
 - `sheets/gold1.webp`, `dark1.webp`: the user's two earlier sheets, not used.
 - Checked in stills only (all faces, ten characters, every camera stop of the bell story in `projects/face_test`). Not yet seen in motion: blinking, talking, switching.
 
+Sculpted hair (2026-12-23, from the user's reference pictures)
+- `library/hair/`: `windswept`, `loopbuns`, `longwaves`, `ashswirl`, `slickback`, `choppy`, `sidepart` and `flipbob`, built by script, saved as reusable .blend files, and selectable as hair styles. Details: `characters.md`. Worn by 8 of the cast.
+- New ones: the `roblox-hair` skill, with `scripts/hairlab.py` (look, save, show). Every `library/hair/build_<name>.py` is a style by itself.
+
+New hair and picture faces together (2026-12-24)
+- `projects/bell_hair`: the bell test again, all 8 sculpted hairs on 8 people, through the new top-level `looks` in the plan (`plan-format.md`). The user approved them: they are now the cast's own hair in `cast.json`, without the mayor's top hat, the farmer's straw hat and the smith's beard. `projects/bell_flow` is the version before.
+- Found in that test and fixed: in animation every face picture of a character switched on in its first frame (open eyes and moving mouth over a shut-eyed face), and faces stayed in the air after a vanish.
+
 Next
-1. Render the bell clip again with these faces when the user says so.
-2. Full-length video (110-160 s) from a new weird-town idea that passes the originality check.
+1. Full-length video (110-160 s) from a new weird-town idea that passes the originality check.
 
 ## Narrator (chosen 2026-12-23)
 - ElevenLabs Adam, model `eleven_v3`, 1.3x tape-style speed-up (+4.5 semitones), pauses capped at 0.12 s, 265 wpm. These are the defaults of `scripts/voice.py`.
