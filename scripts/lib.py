@@ -43,6 +43,12 @@ def acts():
         return re.findall(r"\w+", f.read().split("for f in (", 1)[1].split(")}", 1)[0])
 
 
+def props():
+    """Names of every prop in sets.py."""
+    with open(os.path.join(ROOT, "scripts", "sets.py")) as f:
+        return re.findall(r'"(\w+)": ', f.read().split("PROPS = {", 1)[1].split("}", 1)[0]) + ["sparks"]
+
+
 def sculpted():
     """Names of the finished hair models: every library/hair/build_<name>.py."""
     return sorted(f[6:-3] for f in os.listdir(os.path.join(ROOT, "library", "hair")) if f.startswith("build_") and f.endswith(".py"))
@@ -83,7 +89,7 @@ def resolve(name, cfg=None):
     fit = outfits()[who["outfit"]]
     colors = {**fit["colors"], **who.get("colors", {}), "skin": who["skin"], "hair": who["hair"][1]}
     paint = list(fit.get("paint", []))
-    for skin in ([who["body"]] if who.get("body") else []) + ([cfg["body"]] if cfg.get("body") else []):
+    for skin in ([who["body"]] if who.get("body") else []) + ([cfg["body"]] if isinstance(cfg.get("body"), str) else cfg.get("body", [])):
         paint += read("skins", skin + ".json")["paint"]
     paint += who.get("paint", [])
     pieces = [p for p in fit.get("pieces", [])] + who.get("extras", []) + cfg.get("extras", [])

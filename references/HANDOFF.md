@@ -47,8 +47,13 @@ New hair and picture faces together (2026-12-24)
 - `projects/bell_hair`: the bell test again, all 8 sculpted hairs on 8 people, through the new top-level `looks` in the plan (`plan-format.md`). The user approved them: they are now the cast's own hair in `cast.json`, without the mayor's top hat, the farmer's straw hat and the smith's beard. `projects/bell_flow` is the version before.
 - Found in that test and fixed: in animation every face picture of a character switched on in its first frame (open eyes and moving mouth over a shut-eyed face), and faces stayed in the air after a vanish.
 
+First full video: The Yellow House (2026-12-24)
+- `projects/yellow_house` (not in git): approved script, recorded voice (269 wpm, 117 s), 60 shots. `shots.py` there writes `plan.json`; edit that, not the plan. Stills for approval in its `stills/`.
+- New for it: `scripts/sets.py` (striped houses, fire, smoke, water, keepsake box, two rooms), 10 acts, carrying another person (`ride`), Dad. Options: `plan-format.md`.
+- Finished: `projects/yellow_house/yellow_house.mp4` (117 s, 1080x1920, -16 LUFS). 3,515 frames took 49 minutes. Credits: 1,030 voice, 110 for six sounds. Checked: two frames a second of the whole clip, no black, frozen or silent stretch; voice at least 9 dB above the rest. Nobody has listened to the mix yet but the user.
+
 Next
-1. Full-length video (110-160 s) from a new weird-town idea that passes the originality check.
+1. The user's notes on The Yellow House, then title and description for the upload (the user uploads).
 
 ## Narrator (chosen 2026-12-23)
 - ElevenLabs Adam, model `eleven_v3`, 1.3x tape-style speed-up (+4.5 semitones), pauses capped at 0.12 s, 265 wpm. These are the defaults of `scripts/voice.py`.
@@ -57,3 +62,11 @@ Next
 - Cost seen in one test: 94 credits for 235 characters (0.4 per character). Starter plan: 30,000 credits a month.
 - Key lives in `.env` (git-ignored); it has limited permissions, so remaining credits cannot be read. Never print it.
 - Rejected: Kokoro voices.
+
+Music (2026-12-24, settled: eerie, see below): four original loops made with `scripts/music.py` (1,000 credits; newest is `synth`, 20 s, 96 BPM, made after the user asked for a synth melody) are in `projects/yellow_house/music/` (dreamy 19.2 s, eerie 14.4 s, warm_sad 9.6 s; `*_loop.mp3` to use, `listen_*.mp3` to audition). To use another one, copy it to `library/sounds/music_<name>.mp3`, add it to `index.json` with its prompt, set `music` in `shots.py`, and run make.py (sound only, no shots change).
+
+Update 2026-12-24: the user chose **eerie** to try on the video. `yellow_house.mp4` now uses it start to end (`library/sounds/music_eerie.mp3`); the version with the first music is `yellow_house_old_music.mp4`. To change only the sound: edit `music` in `shots.py`, run it, then `make.py projects/yellow_house --redo ""` (about 2 minutes, frames are reused).
+
+Later the same day, the user's notes: the invitation is now a card in front of Milo's hands (shots 8 and 9) and the final hug is now Milo on Dad's shoulder (shot 59). `scripts/people.py` and `sets.py` changed, so use `--redo <shots>` for further edits, or everything renders again.
+
+Held items (2026-12-24, asked for by the user): `scripts/held.py` checks them, `people.GRIP` and `sets.in_hands` place them. Thirteen shots of The Yellow House were rendered again with it (8, 9, 23, 24, 25, 29, 30, 35, 45, 46, 51, 55, 58).

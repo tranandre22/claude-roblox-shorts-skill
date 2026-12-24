@@ -61,6 +61,22 @@ def dress(plan):
         s["cast"] = {who: {**looks.get(who, {}), **cfg} for who, cfg in s.get("cast", {}).items()}
 
 
+def furnish(plan):
+    """`props` at the top of a plan names things used in several shots; a shot lists the name, or {"use": name, ...changes}."""
+    book = plan.get("props", {})
+    for i, s in enumerate(plan["shots"]):
+        out = []
+        for p in s.get("props", []):
+            p = {"use": p} if isinstance(p, str) else p
+            if p.get("use", "") not in ["", *book]:
+                die("shot {}: no prop named '{}'. Named: {}".format(i, p["use"], ", ".join(book)))
+            out.append({**book.get(p.get("use"), {}), **{k: v for k, v in p.items() if k != "use"}})
+            if out[-1].get("kind") not in lib.props():
+                die("shot {}: unknown prop '{}'. Use: {}".format(i, out[-1].get("kind"), ", ".join(lib.props())))
+        if out:
+            s["props"] = json.loads(json.dumps(out))
+
+
 def validate(plan):
     beats = [s.get("beat") for s in plan["shots"]]
     order = [b for i, b in enumerate(beats) if i == 0 or b != beats[i - 1]]
@@ -166,6 +182,11 @@ def cues(shot):
                 yield cfg, key
     for x in shot.get("cam", {}).get("then", []):
         yield x, "when"
+    for x in shot.get("props", []):
+        for y in (x, x.get("fly", {})):
+            for key in ("new", "wash", "when", "appear", "vanish"):
+                if key in y:
+                    yield y, key
     for x in shot.get("sfx", []):
         yield x, 1
 
@@ -208,7 +229,7 @@ def report(plan, words, total, info):
 
 def scene(shot):
     """What Blender needs for one shot, with every character written out in full."""
-    spec = {k: v for k, v in shot.items() if k in ("light", "place", "cast", "cam", "fx", "frames")}
+    spec = {k: v for k, v in shot.items() if k in ("light", "place", "cast", "cam", "fx", "props", "frames")}
     spec["cast"] = {}
     for who, cfg in shot.get("cast", {}).items():
         full = lib.resolve(who, cfg)
@@ -217,7 +238,7 @@ def scene(shot):
 
 
 def render(plan, folder, size, samples, draft, redo=None):
-    code = b"".join(open(os.path.join(ROOT, "scripts", p), "rb").read() for p in ("stage.py", "people.py", "face.py", "hair.py", "wardrobe.py", "shapes.py"))
+    code = b"".join(open(os.path.join(ROOT, "scripts", p), "rb").read() for p in ("stage.py", "people.py", "face.py", "hair.py", "wardrobe.py", "shapes.py", "sets.py"))
     code += b"".join(open(x, "rb").read() for x in sorted(glob.glob(os.path.join(ROOT, "library", "hair", "*.py"))))
     jobs, memo = [], os.path.join(folder, "frames", "last.json")
     last = json.load(open(memo)) if os.path.exists(memo) else {}
@@ -225,13 +246,16 @@ def render(plan, folder, size, samples, draft, redo=None):
         spec = scene(s)
         tag = hashlib.sha256(code + json.dumps([spec, size, samples, draft], sort_keys=True).encode()).hexdigest()[:12]
         s["dir"] = os.path.join(os.path.abspath(folder), "frames", tag)
-        bare = {k: s.get(k) for k in ("light", "place", "cast", "cam", "fx", "frames")}  # the plan alone, without the library
+        bare = {k: s.get(k) for k in ("light", "place", "cast", "cam", "fx", "props", "frames") if k != "props" or k in s}  # the plan alone, without the library
         plain = hashlib.sha256(json.dumps([bare, size, samples, draft], sort_keys=True).encode()).hexdigest()[:12]
         if redo is not None and i not in redo and plain in last:
             s["dir"] = last[plain]  # library changed, but this shot was not listed: keep its frames
         last[plain] = s["dir"]
         spec.update(id=i, dir=s["dir"])
-        if draft:
+        if draft and draft is not True:  # a number: that many evenly spaced frames, to check movement
+            spec["picks"] = s["picks"] = sorted({round(k * (s["frames"] - 1) / (draft - 1)) for k in range(draft)})
+            done = all(os.path.exists(os.path.join(s["dir"], "{:04d}.jpg".format(p))) for p in spec["picks"])
+        elif draft:
             n, stops = s["frames"], s.get("cam", {}).get("then", [])  # one still wherever the camera has settled, and one near the end
             how = {"whip": .4, "glide": 1.1}
             spec["picks"] = sorted({int(n * .15 if not stops or stops[0]["when"] > .3 else 0), int(n * .92),
@@ -263,6 +287,29 @@ def render(plan, folder, size, samples, draft, redo=None):
     json.dump(last, open(memo, "w"))
     frames = sum(len(j.get("picks", range(j["frames"]))) for j in jobs)
     print("rendered {} shots, {} frames in {:.0f} s".format(len(jobs), frames, time.time() - t))
+
+
+def hands(plan, folder):
+    """Builds every shot where someone holds something, without rendering, and reports items that are clipped, floating or hidden."""
+    jobs = []
+    for i, s in enumerate(plan["shots"]):
+        if any(p[0] in ("in_hands", "baby") for c in scene(s)["cast"].values() for p in c["spec"]["pieces"]):
+            n = s["frames"]
+            jobs.append({**scene(s), "id": i, "dir": "", "picks": sorted({round(k * (n - 1) / 7) for k in range(8)})})
+    if not jobs:
+        return []
+    procs, t = [], time.time()
+    for k in range(min(2, len(jobs))):
+        path = os.path.join(folder, "hands{}.json".format(k))
+        json.dump({"size": [90, 160], "samples": 1, "check": True, "shots": jobs[k::2]}, open(path, "w"))
+        procs.append(subprocess.Popen(blender(path), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+    text = [p.communicate()[0] for p in procs]
+    if any(p.returncode for p in procs):
+        die("the held-item check failed:\n" + "\n".join(x[-1200:] for x, p in zip(text, procs) if p.returncode))
+    lines = sorted((x for y in text for x in y.splitlines() if x.startswith("HELD")), key=lambda x: int(x.split("shot ")[1].split(":")[0]))
+    print("\n".join(lines))
+    print("held items checked: {} in {:.0f} s".format(len(lines), time.time() - t))
+    return [x for x in lines if x.startswith("HELD BAD") and not plan["shots"][int(x.split("shot ")[1].split(":")[0])].get("held_ok")]
 
 
 def open_shot(plan, folder, which):
@@ -304,6 +351,20 @@ def sheet(plan, folder):
     print("a still for every camera stop, in order, {} per row: {}".format(cols, out))
 
 
+def rows(plan, folder):
+    """motion0.jpg, motion1.jpg ...: ten shots each, one row per shot."""
+    from PIL import Image, ImageDraw
+    for k in range(0, len(plan["shots"]), 10):
+        part = plan["shots"][k:k + 10]
+        out = Image.new("RGB", (8 * 200, 356 * len(part)))
+        for r, s in enumerate(part):
+            for c, p in enumerate(s["picks"]):
+                out.paste(Image.open(os.path.join(s["dir"], "{:04d}.jpg".format(p))).resize((200, 356)), (c * 200, r * 356))
+            ImageDraw.Draw(out).text((6, r * 356 + 4), str(k + r), fill="white", stroke_width=3, stroke_fill="black", font_size=30)
+        out.save(os.path.join(folder, "motion{}.jpg".format(k // 10)), quality=86)
+    print("eight frames of every shot, one row per shot:", os.path.join(folder, "motion*.jpg"))
+
+
 def captions(words, total, folder):
     def stamp(t):
         return "{}:{:02d}:{:05.2f}".format(int(t // 3600), int(t // 60 % 60), t % 60)
@@ -339,11 +400,15 @@ def mix(plan, total, folder):
         out[i:i + len(a)] += a * 10 ** (gain / 20)
 
     for s in plan["shots"]:
-        for name, u, gain in s.get("sfx", []):
+        for name, u, gain, *stay in s.get("sfx", []):
             a = load(sound(name))
             a /= np.abs(a).max() + 1e-9
             loud = np.abs(a).max(1) > .02
             a = a[loud.argmax():]  # skip silence so the hit lands on time
+            if stay:  # "stay": ends with its shot (fire, rain, a crowd)
+                a = a[:int(max(.1, (1 - u) * s["frames"] / FPS) * RATE)].copy()
+                k = min(len(a), RATE // 8)
+                a[-k:] *= np.linspace(1, 0, k)[:, None]
             lay(a, (s["start"] + u * s["frames"]) / FPS, gain - 12)
     for name, first, last in plan.get("music", []):
         a = load(sound("music_" + name))
@@ -406,7 +471,7 @@ def assemble(plan, words, total, folder, mark=""):
                     "-filter_complex", chain, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
                     "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", "{:.3f}".format(total / FPS), out], check=True, cwd=folder)
-    shutil.rmtree(seq)
+    shutil.rmtree(seq, ignore_errors=True)  # a synced Desktop can add copies while this runs; the video is already saved
     print("finished: {} ({:.1f} MB)".format(out, os.path.getsize(out) / 1e6))
 
 
@@ -415,6 +480,8 @@ def main():
     p.add_argument("folder")
     p.add_argument("--check", action="store_true")
     p.add_argument("--draft", action="store_true")
+    p.add_argument("--motion", action="store_true", help="eight small frames of every shot, to check movement before the full render")
+    p.add_argument("--hands", action="store_true", help="only check that everything held is gripped, not clipped, and visible")
     p.add_argument("--redo", help="after a library change, re-render only these shots, e.g. 0,12")
     p.add_argument("--open", metavar="SHOT", help="save one shot as a .blend and open it in Blender")
     p.add_argument("--test", action="store_true", help="full render of a story that is not cleared as original; not for publishing")
@@ -422,9 +489,10 @@ def main():
     folder = os.path.abspath(a.folder)
     plan = json.load(open(os.path.join(folder, "plan.json")))
     dress(plan)
+    furnish(plan)
     validate(plan)
     problem = originality(plan)
-    if problem and not (a.check or a.draft or a.open or a.test):
+    if problem and not (a.check or a.draft or a.motion or a.open or a.test):
         die(problem + "; see references/originality.md (--test renders a private test anyway)")
     if problem:
         print("NOT READY TO PUBLISH: " + problem)
@@ -434,6 +502,15 @@ def main():
         return
     if a.open:
         open_shot(plan, folder, a.open)
+        return
+    bad = hands(plan, folder)
+    if a.hands:
+        return
+    if bad and not (a.draft or a.motion):
+        die("fix the held items above first, or set \"held_ok\": true on a shot where it is meant")
+    if a.motion:
+        render(plan, folder, [216, 384], 4, 8)
+        rows(plan, folder)
         return
     size, samples = ([360, 640], 12) if a.draft else ([810, 1440], 16)  # scaled up in assemble()
     render(plan, folder, size, samples, a.draft, None if a.redo is None else [int(x) for x in a.redo.split(",") if x])

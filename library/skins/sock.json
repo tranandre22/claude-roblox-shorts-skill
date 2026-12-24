@@ -1,0 +1,37 @@
+{
+ "note": "red striped sock on the left foot, for a lost shoe",
+ "paint": [
+  {
+   "on": "left feet",
+   "color": "#E8473F"
+  },
+  {
+   "on": "left shin",
+   "side": "around",
+   "shape": "rect",
+   "at": [
+    0,
+    -0.8
+   ],
+   "size": [
+    1,
+    0.4
+   ],
+   "color": "#E8473F"
+  },
+  {
+   "on": "left shin",
+   "side": "around",
+   "shape": "rect",
+   "at": [
+    0,
+    -0.72
+   ],
+   "size": [
+    1,
+    0.1
+   ],
+   "color": "#FFFFFF"
+  }
+ ]
+}

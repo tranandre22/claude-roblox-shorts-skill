@@ -1,6 +1,7 @@
 {
  "ours": [
-  {"title": "The Bell Town", "rule": "When the bell rings, freeze, or you disappear.", "twist": "Vanishing was the way out; the town was the trap.", "status": "test only: the rule is widely used already"}
+  {"title": "The Bell Town", "rule": "When the bell rings, freeze, or you disappear.", "twist": "Vanishing was the way out; the town was the trap.", "status": "test only: the rule is widely used already"},
+  {"title": "The Yellow House", "rule": "Every time you run away, your house gets a yellow stripe.", "twist": "The man with the most stripes ran because he was carrying people out; the spotless mayor paints his over.", "status": "in production"}
  ],
  "studied, never reuse": [
   "being crushed or turned to stone, ending on an A or B question",

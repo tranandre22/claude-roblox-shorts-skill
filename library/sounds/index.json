@@ -4,6 +4,31 @@
   "seconds": 3.5,
   "source": "ElevenLabs sound effects, paid plan"
  },
+ "box_open": {
+  "prompt": "small old wooden box lid creaking open, close, no music",
+  "seconds": 1.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "brush": {
+  "prompt": "wet paint brush stroke on wood, one quick swipe, close, no music",
+  "seconds": 1.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "clap": {
+  "prompt": "small town crowd of people clapping and cheering outdoors, no music",
+  "seconds": 2.5,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "fire": {
+  "prompt": "house fire burning close, strong crackling flames and low roar, no music",
+  "seconds": 4.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "gasp": {
+  "prompt": "crowd of people gasping in shock together, short, no music",
+  "seconds": 1.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
  "heartbeat": {
   "prompt": "tense slow deep heartbeat, close, no music",
   "seconds": 2.5,
@@ -13,6 +38,11 @@
   "prompt": "short deep cinematic impact thud, punchy, dry",
   "seconds": 1.0,
   "source": "ElevenLabs sound effects, paid plan"
+ },
+ "music_eerie": {
+  "prompt": "75 BPM, 3/4 waltz, D minor: slow, slightly out-of-tune toy piano, hollow glassy pad, low drone, faint vinyl crackle, no drums",
+  "seconds": 14.8,
+  "source": "ElevenLabs Music (music_v2_5), paid plan; cut to a 14.4 s loop with scripts/music.py --loop, start 0.8"
  },
  "music_tense": {
   "prompt": "dark whimsical mystery underscore, music box, low strings pulse, steady tempo, no vocals, instrumental loop",
@@ -37,6 +67,11 @@
  "sneeze": {
   "prompt": "one cute small child sneeze, achoo, close, dry, no music",
   "seconds": 1.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "splash": {
+  "prompt": "bucket of water thrown hard against a wooden wall, big wet splash, no music",
+  "seconds": 1.5,
   "source": "ElevenLabs sound effects, paid plan"
  },
  "steps": {

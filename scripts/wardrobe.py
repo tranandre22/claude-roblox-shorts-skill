@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector
 import bpy
 
 from face import radius
+from sets import HELD
 from shapes import add, ball, box, cone, empty, mat, ring
 
 
@@ -404,13 +405,24 @@ def moustache(a, c):
 
 
 def beard(a, c):
+    """One solid low-poly beard along the jaw. `length`; `low`: how far under the mouth it starts (.16 leaves the mouth free)."""
     m, h = mat(c["color"], .9), a.socket["Head"]
-    for i in range(9):
-        t = i / 4 - 1
-        g = 90 + 72 * t
-        n = c.get("length", .35) * (1 - .55 * abs(t))
-        q = at(g, 4.1 + .28 * t * t, -.03)
-        tube((q, q + Vector((0, .05, -.1)), q + Vector((-q.x * .3, .02, -n))), (.17, .03), .6, m, h)
+    n, low, long, v, f = 16, c.get("low", 0), c.get("length", .35), [], []
+    for i in range(n + 1):
+        t = i / n * 2 - 1
+        g = 90 + 84 * t
+        top = 4.2 - low * (1 - abs(t) ** 2) + .42 * t ** 4
+        tip = top - .1 - long * (1 - .6 * abs(t)) * (1 if i % 2 else .62)
+        p, q = at(g, max(4.02, top), -.05), at(g, max(4.02, top), .05)
+        for x, y, z in ((p.x, p.y, top), (q.x, q.y, top - .05), (q.x * .97, q.y * .97, (top + tip) / 2), (q.x * .8, q.y * .84, tip), (p.x * .72, p.y * .74, tip + .08)):
+            v.append((x, y, z))
+    for i in range(n):
+        f += [(i * 5 + j, i * 5 + (j + 1) % 5, (i + 1) * 5 + (j + 1) % 5, (i + 1) * 5 + j) for j in range(5)]
+    f += [(4, 3, 2, 1, 0), tuple(n * 5 + j for j in range(5))]
+    me = bpy.data.meshes.new("beard")
+    me.from_pydata(v, [], f)
+    me.validate()
+    add("beard", me, m, parent=h, smooth=False)
 
 
 def ears(a, c):
@@ -584,9 +596,11 @@ def hem(a, c):
 
 
 def sneakers(a, c):
-    """Chunky trainers: `color` upper, `trim` panels, `sole`."""
+    """Chunky trainers: `color` upper, `trim` panels, `sole`; `lost`: "Left" or "Right" for the one that is missing."""
     m, t, k = mat(c["color"], .6), mat(c.get("trim", "#FFFFFF"), .6), mat(c.get("sole", "#F4F1EA"), .7)
     for side in ("Right", "Left"):
+        if side == c.get("lost"):
+            continue
         b, up = a.box[side + "Foot"], a.socket[side + "Foot"]
         x, w = (b[0] + b[1]) / 2, b[1] - b[0]
         box((w + .1, 1.3, .13), k, (x, .09, .065), parent=up, bevel=.045)
@@ -601,3 +615,4 @@ HATS = ("tophat", "cap", "beanie", "straw", "wizard")
 PIECES = {f.__name__: f for f in (hood, collar, lapels, buttons, jacket, cuffs, boots, shoes, skirt, belt, apron, straps, scarf, cape, tie, bow,
                                   pads, plate, backpack, medal, tophat, cap, beanie, crown, straw, wizard, horns, headband, goggles, glasses,
                                   eyepatch, moustache, beard, ears, bandana, headphones, clips, chain, hipchain, cargo, baggy, warmers, hem, sneakers)}
+PIECES.update(HELD)

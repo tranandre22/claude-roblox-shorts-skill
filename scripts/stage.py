@@ -15,6 +15,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import held
+import sets
 from people import Actor
 from shapes import MATS, add, ball, box, cone, empty, mat, rgb, ring
 
@@ -62,7 +64,7 @@ def prism(w, d, h, m, loc, parent):
     return add("roof", me, m, loc, parent=parent, smooth=False)
 
 
-def house(loc, yaw, r, night, wall, roof):
+def house(loc, yaw, r, night, wall, roof, stripes=0):
     p = empty(loc)
     p.rotation_euler.z = yaw
     w, d, h = r.uniform(4.2, 5.2), 4.2, r.uniform(3.4, 5.4)
@@ -80,8 +82,11 @@ def house(loc, yaw, r, night, wall, roof):
     f = -d / 2
     for z in (.15, h * .5, h - .1):
         box((w + .1, .16, .18), wood, (0, f, z), (0, 0, 0), p, .02)
+    for i in range(stripes):
+        box((w + .05, d + .05, .2), mat(sets.YELLOW, .75), (0, 0, .42 + .3 * i), (0, 0, 0), p, 0)
     lit = mat("#FFB347", .4, 5) if night else mat("#8FC3DC", .15)
     box((1.05, .14, 2.0), mat("#7A4527", .7), (-w * .22, f - .03, 1.05), (0, 0, 0), p, .03)
+    p["door"] = (-w * .22, f - .06, 1.05)
     box((1.3, .1, 2.2), wood, (-w * .22, f, 1.1), (0, 0, 0), p, .03)
     ball(.06, mat("#E8B93A", .3, 0, 1), (-w * .22 + .35, f - .13, 1.05), p)
     for x, z in ((w * .24, h * .27), (-w * .24, h * .74), (w * .24, h * .74)):
@@ -144,7 +149,8 @@ def lamp(loc, power, color, radius=.15):
     return o
 
 
-def town(light):
+def town(light, striped=False):
+    """`striped`: the story town of The Yellow House, where every home shows how often its people ran."""
     night, r = light in ("night", "snow", "dusk"), random.Random(4)
     disc = cone(16, 16, .2, cobble(), (0, 0, -.1), n=64)
     cone(120, 120, .2, mat("#6FA544" if light != "snow" else "#DDE8F2", .95), (0, 0, -.16), n=48)
@@ -155,7 +161,7 @@ def town(light):
         a = math.radians(90 + 25.7 * i)
         if i == 0:
             continue
-        homes.append(house((13.6 * math.cos(a), 13.6 * math.sin(a), 0), a - math.pi / 2, r, night, walls[i % 5], roofs[(i * 2) % 5]))
+        homes.append(house((13.6 * math.cos(a), 13.6 * math.sin(a), 0), a - math.pi / 2, r, night, walls[i % 5], roofs[(i * 2) % 5], [1, 3, 0, 2, 1, 4, 2][i % 7] if striped else 0))
     tw, bell = tower(night)
     homes.append(tw)
     for i in range(7):
@@ -212,6 +218,8 @@ LIGHT = {  # horizon, sky top, world strength, sun colour, sun power, sun elevat
     "dusk":  ("#F08A5A", "#3B2A66", .55, "#FF9A5C", 2.2, 14, 60, "#FFC79A", 1.0, "#FF8A50", 1.6),
     "night": ("#27408A", "#070B26", .7, "#6C8CFF", 1.1, 42, 215, "#FFC797", 1.9, "#5E8BFF", 2.6),
     "snow":  ("#6E8FC0", "#223058", .7, "#A9C4FF", 1.0, 40, 200, "#FFDCBC", 1.5, "#8FB4FF", 2.0),
+    "lamp":  ("#3A2620", "#1C1218", .75, "#FFC98A", .9, 50, 20, "#FFD9A8", 1.5, "#8FA0FF", 1.0),
+    "fire":  ("#7A2A12", "#1A0B12", .75, "#FF7A30", 1.6, 30, 200, "#FFB070", 1.7, "#FF5A1E", 3.2),
     "dawn":  ("#FFE3A8", "#7FC4F0", .85, "#FFDCA0", 3.6, 24, 25, "#FFF0DC", .9, "#FFE0A0", 1.6),
 }
 
@@ -380,7 +388,7 @@ class Framing:
             side = v * self.h * (t2 - .4)
         elif move == "rise":
             f.z += v * self.h * t2
-        return [f, az, c.get("tilt", 4), math.log(h), math.log(self.lens), side, 0 if self.aim else .28, c.get("shake", .15), c.get("lift", .07)]
+        return [f, az, c.get("tilt", 4), math.log(h), math.log(self.lens), side, 0 if self.aim or not self.who and self.h < 1.6 else .28, c.get("shake", .15), c.get("lift", .07)]
 
 
 class Camera:
@@ -391,7 +399,9 @@ class Camera:
         for step in [None, *cfg.get("then", [])]:
             if step:
                 if "size" in step or "on" in step:  # these belonged to the previous subject
-                    now = {k: v for k, v in now.items() if k not in (("z", "height") if "size" in step else ("z",))}
+                    spots = isinstance(now.get("on"), list) and isinstance(step.get("on", now["on"]), list)  # spot to spot: same height above the ground
+                    gone = [*(() if spots else ("z",)), *(("height",) if "size" in step else ())]
+                    now = {k: v for k, v in now.items() if k not in gone}
                 now = {**now, **{k: v for k, v in step.items() if k not in ("when", "how")}}
             start = step["when"] * dur if step else 0
             how = step.get("how", "whip") if step else 0
@@ -401,7 +411,7 @@ class Camera:
         d = bpy.data.cameras.new("cam")
         d.sensor_fit, d.sensor_height, d.clip_end, d.clip_start = "VERTICAL", 36, 400, .03
         near = [s.c.get("size", "medium") in ("medium", "close", "extreme") for s in self.stops]
-        if any(near):
+        if any(near) and not cfg.get("sharp"):
             d.dof.use_dof, d.dof.aperture_fstop = True, .9 if cfg.get("size", "medium") == "medium" else .7
         self.o = bpy.data.objects.new("cam", d)
         bpy.context.collection.objects.link(self.o)
@@ -526,7 +536,7 @@ def shoot(s, job):
     fresh(s)
     sc = bpy.context.scene
     light, place = s.get("light", "day"), s.get("place", "town")
-    world = {"town": town, "field": field}[place](light)
+    world = {"town": town, "field": field, "striped": lambda l: town(l, True), **sets.ROOMS}[place](light)
     frames, dur = s["frames"], s["frames"] / FPS
     actors = {}
     for k, v in s.get("cast", {}).items():
@@ -534,7 +544,12 @@ def shoot(s, job):
     cam = Camera(s.get("cam", {}), actors, dur)
     f0 = cam.focus(0)
     follow = LightRig(lights(light, cam.az, f0, min(2.2, max(.8, cam.h / 2.2))), cam)
-    things = [*actors.values(), cam, follow]
+    things = [*actors.values(), cam, follow, *world.get("things", [])]
+    for c in s.get("props", []):
+        if c["kind"] == "sparks":
+            things.append(Burst(c["at"], c.get("scale", 1), c.get("when", 0) * dur, "#FF9A2E", 60))
+        else:
+            things += sets.place(c, dur, light in ("night", "snow", "dusk", "lamp", "fire"))
     cam.pose(0, 0)
     lens = cam.o.location.copy()
     for a in actors.values():
@@ -545,7 +560,16 @@ def shoot(s, job):
         things.append(Drift(f0, lens, "#FFFFFF", 1.3, 1500, .017, .8))
     if "motes" in fx:
         things.append(Drift(f0, lens, "#FFE9A8", -.25, 320, .011, 6))
+    if "embers" in fx:
+        things.append(Drift(f0, lens, "#FF8A2A", -1.1, 420, .016, 9))
     homes = world["homes"]
+    if "doors" in fx:  # every door in town turns yellow, one after the other
+        for k, o in enumerate(x for x in homes if "door" in x):
+            q = empty(o["door"], o)
+            box((1.0, .1, 1.95), mat(sets.YELLOW, .6), parent=q, bevel=.02)
+            things.append(sets.Shown(q, {"appear": .06 + .055 * (k * 5 % 13), "dur": dur}))
+    if "haze" in fx:
+        things.append(sets.Haze(cam, "#B4643A" if light == "fire" else "#6E6470"))
     quality(sc, job)
     picks = s.get("picks") or range(frames)
     sc.render.use_motion_blur = not s.get("picks")  # stills are posed one by one, so there is no movement to blur
@@ -564,6 +588,8 @@ def shoot(s, job):
                     o.data.dof.keyframe_insert("focus_distance", frame=i)
                     o.data.keyframe_insert("lens", frame=i)
                     o.data.keyframe_insert("shift_y", frame=i)
+            if hasattr(x, "key"):
+                x.key(i)
         if world["bell"] and "bell" in fx:
             world["bell"].rotation_euler.x = .55 * math.sin(t * 5.5) * math.exp(-t * .15)
             world["bell"].keyframe_insert("rotation_euler", frame=i)
@@ -576,6 +602,9 @@ def shoot(s, job):
                 o.keyframe_insert("location", frame=i)
     if s.get("save"):
         save(s, actors)
+        return
+    print("\n".join(held.check(s, actors, picks, cam)), flush=True)
+    if job.get("check"):
         return
     os.makedirs(s["dir"], exist_ok=True)
     for i in picks:

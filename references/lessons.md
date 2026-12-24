@@ -26,3 +26,14 @@
 - Camera circling a runner: keep people off the side it travels along, or they fill the frame as it passes. If they are needed at the end, give them `appear` for just after the camera has gone by.
 - Gold "confused" reads as angry when the head is lowered; after a mistake (the sneeze) use "scared".
 - Stills miss what happens on a character's first frame and after a vanish: tile 6 frames a second of the finished clip and look.
+- A long narration can come back too fast (294 wpm). `"voice": {"max_pause": 0.28}` in the plan loosens the pauses to 269 wpm from the same take, for no credits.
+- Check a new plan as a numbered sheet of every camera stop before any motion: 60 shots take 90 seconds, and about a third needed another angle the first time. Then watch only the shots with something new moving, small (216x384), as rows of ten frames.
+- Someone seen from the side: put the camera on the side they face (`turn` negative, `angle` negative), or the hair hides the face.
+- An object that carries the story (a missing shoe) must differ in color, not only in shape: the grey foot read as nothing, the red sock reads at once.
+- Water: many small drops stretched along their path. Round and large they look like balloons.
+- A camera stop keeps the `tilt` of the stop before it: after a look down into a box, give the next face its own `tilt` (0-10) or the fringe hides the eyes.
+- Someone starting inside fire or smoke is hidden for the first half second: start them a metre in front of it.
+- Sound effects cost 10 credits a second (six for The Yellow House: 110). Fire and crowds take `"stay"`, or their tail runs into the next scene. Voice stayed 9 dB or more above the rest with fire at -5 to -10.
+- Two blocky bodies hugging read as one lump and hide both faces: stack them instead (shoulder ride) or stand them apart.
+- Held items were the user's most repeated note (card, ribbon, glove cut by the hands; a box floating while its owner walked). Items used to sit at a fixed spot whatever the arms did. Now every act grips the item: big things between the hands, small ones in front of them, and `--hands` measures it. Small items also stay above the captions (61-71% of the way down).
+- Never run two previews of the same project at once: they overwrite each other's job file.

@@ -307,8 +307,8 @@ def build(spec):
     path = os.path.join(lib.ROOT, ".cache", "skins", tag + ".png")
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        paint(spec["paint"], spec["skin"], spec.get("cloth", True)).save(path + ".part", "PNG", compress_level=3)
-        os.replace(path + ".part", path)
+        paint(spec["paint"], spec["skin"], spec.get("cloth", True)).save("{}.{}".format(path, os.getpid()), "PNG", compress_level=3)
+        os.replace("{}.{}".format(path, os.getpid()), path)  # own name: two previews may paint the same skin at once
     return path
 
 

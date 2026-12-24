@@ -1,0 +1,59 @@
+{
+ "note": "smudges of soot on face, hands and clothes after a fire",
+ "paint": [
+  {
+   "on": "head",
+   "side": "front",
+   "shape": "oval",
+   "at": [
+    0.5,
+    -0.5
+   ],
+   "size": [
+    0.3,
+    0.14
+   ],
+   "rotate": 20,
+   "color": "#2B2326",
+   "opacity": 0.45
+  },
+  {
+   "on": "head",
+   "side": "front",
+   "shape": "oval",
+   "at": [
+    -0.62,
+    -0.3
+   ],
+   "size": [
+    0.2,
+    0.12
+   ],
+   "rotate": -30,
+   "color": "#2B2326",
+   "opacity": 0.4
+  },
+  {
+   "on": [
+    "torso",
+    "arms",
+    "legs"
+   ],
+   "side": "around",
+   "shape": "splash",
+   "at": [
+    0.2,
+    0.1
+   ],
+   "size": 1.1,
+   "color": "#2B2326",
+   "opacity": 0.4,
+   "seed": 3
+  },
+  {
+   "on": "hands",
+   "color": "#2B2326",
+   "opacity": 0.35
+  }
+ ]
+}
