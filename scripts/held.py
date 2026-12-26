@@ -17,7 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 ARM = ("LowerArm", "Hand", "UpperArm")
 CLIP, GAP, SEEN, CUT, TEXT = .06, .05, .6, .3, .4
-BIG = ("box", "bucket", "baby")  # captions may cross these; enough stays visible
+BIG = ("box", "bucket", "baby", "mower", "cow", "wheel", "toaster", "sack")  # captions may cross these; enough stays visible
 
 
 def points(o, dg, n=100):

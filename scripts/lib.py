@@ -92,7 +92,8 @@ def resolve(name, cfg=None):
     for skin in ([who["body"]] if who.get("body") else []) + ([cfg["body"]] if isinstance(cfg.get("body"), str) else cfg.get("body", [])):
         paint += read("skins", skin + ".json")["paint"]
     paint += who.get("paint", [])
-    pieces = [p for p in fit.get("pieces", [])] + who.get("extras", []) + cfg.get("extras", [])
+    mine = {p[0] for p in cfg.get("extras", [])}  # a piece named in the shot replaces the character's own one
+    pieces = fit.get("pieces", []) + [p for p in who.get("extras", []) if p[0] not in mine] + cfg.get("extras", [])
     without = set(cfg.get("without", [])) | ({"scarf"} if cfg.get("scarf") is False else set())
     if cfg.get("scarf") and not any(p[0] == "scarf" for p in pieces):
         pieces.append(["scarf", {}])

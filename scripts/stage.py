@@ -17,6 +17,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import held
 import sets
+import watch
 from people import Actor
 from shapes import MATS, add, ball, box, cone, empty, mat, rgb, ring
 
@@ -64,7 +65,7 @@ def prism(w, d, h, m, loc, parent):
     return add("roof", me, m, loc, parent=parent, smooth=False)
 
 
-def house(loc, yaw, r, night, wall, roof, stripes=0):
+def house(loc, yaw, r, night, wall, roof, stripes=0, winter=False):
     p = empty(loc)
     p.rotation_euler.z = yaw
     w, d, h = r.uniform(4.2, 5.2), 4.2, r.uniform(3.4, 5.4)
@@ -77,8 +78,16 @@ def house(loc, yaw, r, night, wall, roof, stripes=0):
         box((sl + .25, d + .9, .2), mat(roof, .75), (s * (w / 4 + .12), 0, h + rh / 2 - .02), (0, s * ang, 0), p, .05)
         for k in range(1, 5):
             f = k / 5 - .5
-            box((.07, d + .92, .24), mat(roof, .9), (s * (w / 4 + .12) + f * sl * math.cos(ang), 0, h + rh / 2 - .02 - s * f * sl * math.sin(ang)), (0, s * ang, 0), p, .02)
+            box((.07, d + .92, .24 if not winter else .1), mat(roof, .9), (s * (w / 4 + .12) + f * sl * math.cos(ang), 0, h + rh / 2 - .02 - s * f * sl * math.sin(ang)), (0, s * ang, 0), p, .02)
         box((.2, .2, h), wood, (s * w / 2, -d / 2, h / 2), (0, 0, 0), p, .02)
+    if winter:  # snow on the roof, lights under it, a wreath on the door
+        for s in (-1, 1):
+            box((sl + .1, d + .8, .2), mat(sets.SNOW, .9), (s * (w / 4 + .12) + s * .1, 0, h + rh / 2 + .13), (0, s * ang, 0), p, .08)
+            for i in range(9):
+                q = i / 8
+                sets.bulb(p, (s * (w / 2 + .3) * (1 - q), -d / 2 - .5, h - .12 + rh * q), i, .075, 5 if night else 1.2)
+        ring(.24, .08, mat("#2B7A50", .9), (-w * .22, -d / 2 - .16, 1.5), p, rot=(math.pi / 2, 0, 0))
+        ball(.07, mat("#D8352E", .6), (-w * .22, -d / 2 - .24, 1.29), p)
     f = -d / 2
     for z in (.15, h * .5, h - .1):
         box((w + .1, .16, .18), wood, (0, f, z), (0, 0, 0), p, .02)
@@ -125,10 +134,13 @@ def tower(night):
     box((3.8, 3.8, .4), trim, parent=p, move=(0, 0, 11.1), bevel=.05)
     cone(3.0, 0, 3.2, mat("#7D3B4A", .7), (0, 0, 12.9), (0, 0, math.pi / 4), p, 4)
     box((1.5, .15, 2.6), mat("#5A3A28"), parent=p, move=(0, -1.72, 1.5), bevel=.05)
+    seen = set(bpy.data.objects)
     cone(1.05, 1.05, .15, trim, (0, -1.75, 6.7), (math.pi / 2, 0, 0), p, 40)
     cone(.92, .92, .18, mat("#FFF3D0", .5, 2.0 if night else .1), (0, -1.77, 6.7), (math.pi / 2, 0, 0), p, 40)
     for a, l in ((0, .7), (-1.05, .5)):
         box((.08, .05, l), mat("#1A1012"), (0, -1.9, 6.7), (0, a, 0), p, .01, (0, 0, l / 2))
+    for o in set(bpy.data.objects) - seen:
+        o["clock"] = 1
     bell = empty((0, 0, 10.75), p)
     cone(.95, .42, 1.25, gold, (0, 0, -.85), parent=bell, n=32)
     ring(.92, .09, gold, (0, 0, -1.45), bell)
@@ -149,11 +161,14 @@ def lamp(loc, power, color, radius=.15):
     return o
 
 
-def town(light, striped=False):
+EXIT = 115.7  # degrees: where the road leaves the winter town, between the tower and the houses
+
+
+def town(light, striped=False, winter=False):
     """`striped`: the story town of The Yellow House, where every home shows how often its people ran."""
-    night, r = light in ("night", "snow", "dusk"), random.Random(4)
-    disc = cone(16, 16, .2, cobble(), (0, 0, -.1), n=64)
-    cone(120, 120, .2, mat("#6FA544" if light != "snow" else "#DDE8F2", .95), (0, 0, -.16), n=48)
+    night, r = light in ("night", "snow", "dusk", "tape", "xmas", "moonlit", "starry"), random.Random(4)
+    disc = cone(16, 16, .2, mat("#E4ECF8", .95) if winter else cobble(), (0, 0, -.1), n=64)
+    cone(120, 120, .2, mat("#6FA544" if light != "snow" and not winter else "#DDE8F2", .95), (0, 0, -.16), n=48)
     walls = ["#F1DDB8", "#E9C6A0", "#D9E0D2", "#F0D2C0", "#E6DCC6"]
     roofs = ["#B5483A", "#3F6E8C", "#8A5A9E", "#C77B30", "#4C7D5A"]
     homes = []
@@ -161,7 +176,13 @@ def town(light, striped=False):
         a = math.radians(90 + 25.7 * i)
         if i == 0:
             continue
-        homes.append(house((13.6 * math.cos(a), 13.6 * math.sin(a), 0), a - math.pi / 2, r, night, walls[i % 5], roofs[(i * 2) % 5], [1, 3, 0, 2, 1, 4, 2][i % 7] if striped else 0))
+        homes.append(house((13.6 * math.cos(a), 13.6 * math.sin(a), 0), a - math.pi / 2, r, night, walls[i % 5], roofs[(i * 2) % 5], [1, 3, 0, 2, 1, 4, 2][i % 7] if striped else 0, winter))
+        if winter and i == 1:  # the road goes here
+            for o in [*homes[-1].children_recursive, homes.pop()]:
+                bpy.data.objects.remove(o)
+    if winter:
+        c, q = math.cos(math.radians(EXIT)), math.sin(math.radians(EXIT))
+        sets.road((3.6 * c, 3.6 * q), (75 * c, 75 * q), pines=16)
     tw, bell = tower(night)
     homes.append(tw)
     for i in range(7):
@@ -177,9 +198,9 @@ def town(light, striped=False):
         if night:
             lamp((x * .96, y * .96, 2.9), 170, "#FF9A3C", .2)
     for i in range(6):
-        a = math.radians(64 + 60 * i)
-        homes.append(tree((10.2 * math.cos(a), 10.2 * math.sin(a), 0), r, .9 + .3 * r.random(), "#5FA83C" if light != "snow" else "#E4EEF6"))
-        b = math.radians(12 + 60 * i)
+        a = math.radians(64 + 60 * i + (10 if winter and i == 1 else 0))  # one tree steps aside for the road
+        homes.append(sets.pine((10.2 * math.cos(a), 10.2 * math.sin(a), 0), 1 + .3 * r.random()) if winter else tree((10.2 * math.cos(a), 10.2 * math.sin(a), 0), r, .9 + .3 * r.random(), "#5FA83C" if light != "snow" else "#E4EEF6"))
+        b = math.radians(12 + 60 * i + (8 if winter and i == 2 else 0))
         q = empty((9.6 * math.cos(b), 9.6 * math.sin(b), 0))
         for k in range(2 + i % 2):
             box((.8, .8, .8), mat("#A9713F", .85), (.95 * (k % 2), .2 * k, .4 + .8 * (k // 2)), (0, 0, .3 * k), q, .04)
@@ -187,14 +208,15 @@ def town(light, striped=False):
     return {"homes": homes, "bell": bell, "ground": disc}
 
 
-def field(light):
+def field(light, bare=False):
+    """`bare` (place "farm"): no grass or flowers, so a `wheat` prop can cover the ground."""
     r = random.Random(8)
     cone(200, 200, .2, mat("#8FBF4A", .95), (0, 0, -.1), n=48)
     for i in range(7):
         ball(14, mat("#7FB04A", .95), (-60 + 20 * i, 62 + 6 * (i % 2), -7), scale=(1.6, 1, .8), n=32)
     me = bpy.data.meshes.new("grass")
     v, f = [], []
-    for i in range(9000):
+    for i in range(0 if bare else 9000):
         a, q = r.uniform(0, math.tau), 1.1 + 26 * r.random() ** 1.4
         x, y, h, b = q * math.cos(a), q * math.sin(a), r.uniform(.1, .3), r.uniform(0, 3)
         dx, dy = .025 * math.cos(b), .025 * math.sin(b)
@@ -203,7 +225,7 @@ def field(light):
         f.append((n, n + 1, n + 2))
     me.from_pydata(v, [], f)
     add("grass", me, mat("#A8D05A", .9), smooth=False)
-    for i in range(160):
+    for i in range(0 if bare else 160):
         a, q = r.uniform(0, math.tau), 1.5 + 14 * r.random()
         if q * math.sin(a) > -2:
             ball(.05, mat(r.choice(["#FFFFFF", "#FFD94A", "#FF8FA8"]), .8, .2), (q * math.cos(a), q * math.sin(a), r.uniform(.15, .3)), n=8)
@@ -219,7 +241,13 @@ LIGHT = {  # horizon, sky top, world strength, sun colour, sun power, sun elevat
     "night": ("#27408A", "#070B26", .7, "#6C8CFF", 1.1, 42, 215, "#FFC797", 1.9, "#5E8BFF", 2.6),
     "snow":  ("#6E8FC0", "#223058", .7, "#A9C4FF", 1.0, 40, 200, "#FFDCBC", 1.5, "#8FB4FF", 2.0),
     "lamp":  ("#3A2620", "#1C1218", .75, "#FFC98A", .9, 50, 20, "#FFD9A8", 1.5, "#8FA0FF", 1.0),
+    "tape":  ("#2F7A55", "#0A2418", .62, "#B4FFD0", 1.3, 40, 200, "#D2FFE0", 1.5, "#7CFFB4", 1.6),  # night vision: a home video
     "fire":  ("#7A2A12", "#1A0B12", .75, "#FF7A30", 1.6, 30, 200, "#FFB070", 1.7, "#FF5A1E", 3.2),
+    "xmas":  ("#4A5FA8", "#141A44", .8, "#9DB4FF", 1.2, 42, 200, "#FFD2A0", 1.7, "#7FA2FF", 2.2),  # a cosy winter evening
+    "moonlit": ("#3A55A8", "#0D1338", .85, "#8CA6FF", 1.4, 42, 215, "#FFD0A4", 2.5, "#6E95FF", 2.8),  # night, with faces easier to read
+    "starry": ("#3A55A8", "#0D1338", .85, "#8CA6FF", 1.4, 42, 215, "#FFD0A4", 2.5, "#6E95FF", 2.8),  # the same without its small moon (for a `moon` prop)
+    "abyss": ("#101840", "#070B26", .8, "#7F9BFF", 1.4, 50, 200, "#FFD2A8", 1.9, "#6E92FF", 3.0),  # over the cliff: dark below
+    "white": ("#FFFFFF", "#EAF8FF", 1.0, "#FFFFFF", 1.6, 60, 30, "#FFF6E8", .5, "#FFFFFF", .8),  # inside the light (place void)
     "dawn":  ("#FFE3A8", "#7FC4F0", .85, "#FFDCA0", 3.6, 24, 25, "#FFF0DC", .9, "#FFE0A0", 1.6),
 }
 
@@ -257,6 +285,8 @@ def lights(name, cam_az, focus, scale):
         out.append((q, v.copy()))
         q.rotation_euler = v.to_track_quat("Z", "Y").to_euler()
     r = random.Random(2)
+    if name == "white":
+        return out
     if name in ("day", "dawn"):
         c = mat("#FFFFFF", 1, .55)
         for i in range(16):
@@ -277,7 +307,8 @@ def lights(name, cam_az, focus, scale):
             fs.append((k, k + 1, k + 2, k + 3))
         me.from_pydata(vs, [], fs)
         add("stars", me, star, smooth=False)
-        ball(7, mat("#FFF4D6", 1, 2.2), (-34, 110, 62), n=32)
+        if name not in ("abyss", "starry"):
+            ball(7, mat("#FFF4D6", 1, 2.2), (-34, 110, 62), n=32)
     return out
 
 
@@ -307,11 +338,12 @@ class Burst:
 
 class Drift:
     """Snow, or slow glowing motes, as one falling sheet."""
-    def __init__(self, focus, lens, color, speed, count, size, glow):
+    def __init__(self, focus, lens, color, speed, count, size, glow, low=-1):
         r, v, f = random.Random(5), [], []
         for i in range(count):
-            p = Vector((r.uniform(-7, 7), r.uniform(-7, 7), r.uniform(-1, 11)))
-            if math.hypot(p.x + focus[0] - lens.x, p.y + focus[1] - lens.y) < 1.5:
+            p = Vector((r.uniform(-7, 7), r.uniform(-7, 7), r.uniform(low, 11)))
+            here = p + Vector((focus[0], focus[1], 0))
+            if any((here + Vector((.35 * math.sin(m * 1.1), 0, -speed * m)) - q).length_squared < 1.7 for m, q in lens):  # never fills the picture
                 continue
             s = size * r.uniform(.5, 1.3)
             k = len(v)
@@ -536,9 +568,10 @@ def shoot(s, job):
     fresh(s)
     sc = bpy.context.scene
     light, place = s.get("light", "day"), s.get("place", "town")
-    world = {"town": town, "field": field, "striped": lambda l: town(l, True), **sets.ROOMS}[place](light)
+    world = {"town": town, "field": field, "farm": lambda l: field(l, True), "striped": lambda l: town(l, True), "winter": lambda l: town(l, False, True), **sets.ROOMS}[place](light)
     frames, dur = s["frames"], s["frames"] / FPS
-    actors = {}
+    scenery = [o for o in bpy.data.objects if o.type == "MESH"] if any(c.get("drive") and c.get("path") for c in s.get("props", [])) else []
+    actors, movers = {}, []
     for k, v in s.get("cast", {}).items():
         actors[k] = Actor(k, v, frames, actors)
     cam = Camera(s.get("cam", {}), actors, dur)
@@ -549,20 +582,47 @@ def shoot(s, job):
         if c["kind"] == "sparks":
             things.append(Burst(c["at"], c.get("scale", 1), c.get("when", 0) * dur, "#FF9A2E", 60))
         else:
-            things += sets.place(c, dur, light in ("night", "snow", "dusk", "lamp", "fire"))
+            before = set(bpy.data.objects) if scenery else ()
+            things += sets.place(c, dur, light in ("night", "snow", "dusk", "lamp", "fire", "tape", "xmas", "abyss", "moonlit", "starry"))
+            if scenery and c.get("drive") and c.get("path") and not any("tip" in x[2] for x in c["path"]):
+                movers.append((c["kind"], [o for o in bpy.data.objects if o not in before]))
+    lens = []  # where the camera is, all through the shot
+    for k in range(int(dur * 8) + 2):
+        cam.pose(min(dur, k / 8), min(1, k / 8 / dur))
+        lens.append((k / 8, cam.o.location.copy()))
     cam.pose(0, 0)
-    lens = cam.o.location.copy()
     for a in actors.values():
-        if a.cfg.get("vanish") is not None:
+        if a.cfg.get("vanish") is not None and a.cfg.get("puff", True):
             things.append(Burst(a.place(a.cfg["vanish"]), a.size, a.cfg["vanish"] * dur))
     fx = s.get("fx", [])
     if "snow" in fx:
         things.append(Drift(f0, lens, "#FFFFFF", 1.3, 1500, .017, .8))
+    if "rush" in fx:  # falling: the snow flies upwards past us
+        things.append(Drift((f0[0], f0[1], f0[2]), lens, "#FFFFFF", -8, 5200, .02, 1.2, low=-45))
     if "motes" in fx:
         things.append(Drift(f0, lens, "#FFE9A8", -.25, 320, .011, 6))
     if "embers" in fx:
         things.append(Drift(f0, lens, "#FF8A2A", -1.1, 420, .016, 9))
+    if "confetti" in fx:
+        for k, color in enumerate(("#E8505B", "#F7C948", "#37A6E6", "#8E6BD8")):
+            things.append(Drift((f0[0] + .4 * k, f0[1] + .3 * k, f0[2]), lens, color, .7 + .12 * k, 170, .035, .3))
+    if "tape" in fx:
+        things.append(sets.Tape(cam, s.get("clock", "3:07 AM")))
     homes = world["homes"]
+    gone = next((x for x in fx if x.startswith("noclock")), None)  # "noclock", "noclock:@word" (it pops off then) or "squareclock"
+    if gone or "squareclock" in fx:
+        old = [o for o in bpy.data.objects if o.get("clock")]
+        q = empty((0, 11.72, 6.7))
+        if gone:
+            cone(1.0, 1.0, .06, mat("#6E6152", .95), (0, .03, 0), (math.pi / 2, 0, 0), q, 40)
+            for k in range(4):
+                a = math.pi / 4 + k * math.pi / 2
+                cone(.06, .06, .12, mat("#2A2530", .5), (.75 * math.cos(a), -.04, .75 * math.sin(a)), (math.pi / 2, 0, 0), q, 10)
+        else:
+            sets.dial(q, 1.15, True)
+        when = float(gone.split(":")[1]) if gone and ":" in gone else 0
+        for o in old:
+            things.append(sets.Shown(o, {"vanish": when, "dur": dur}))
     if "doors" in fx:  # every door in town turns yellow, one after the other
         for k, o in enumerate(x for x in homes if "door" in x):
             q = empty(o["door"], o)
@@ -604,6 +664,8 @@ def shoot(s, job):
         save(s, actors)
         return
     print("\n".join(held.check(s, actors, picks, cam)), flush=True)
+    if job.get("check"):
+        print("\n".join(watch.check(s, actors, picks, cam, movers, scenery)), flush=True)
     if job.get("check"):
         return
     os.makedirs(s["dir"], exist_ok=True)

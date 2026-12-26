@@ -1,4 +1,4 @@
-# Handoff (updated 2026-12-23)
+# Handoff (updated 2026-12-25)
 Goal: a `/roblox-shorts` skill that turns one idea into a finished 9:16 story Short, with low token use.
 
 Done
@@ -52,8 +52,20 @@ First full video: The Yellow House (2026-12-24)
 - New for it: `scripts/sets.py` (striped houses, fire, smoke, water, keepsake box, two rooms), 10 acts, carrying another person (`ride`), Dad. Options: `plan-format.md`.
 - Finished: `projects/yellow_house/yellow_house.mp4` (117 s, 1080x1920, -16 LUFS). 3,515 frames took 49 minutes. Credits: 1,030 voice, 110 for six sounds. Checked: two frames a second of the whole clip, no black, frozen or silent stretch; voice at least 9 dB above the rest. Nobody has listened to the mix yet but the user.
 
+Second full video: The Only One Who Believes (2026-12-24)
+- `projects/unpaid` (not in git), a comedy from the user's sentence "In this town, no one believes in aliens except for me". 57 shots, 107 s, 265 wpm. Edit its `shots.py`, not the plan.
+- False ending: the tape shows Otis asleep, mowing the crop circles himself. Real one: he owns no mower; a visitor hands it to him. The visitor also hides in shots 0, 7, 21, 24 and at the party (43).
+- Originality: clear. Closest found: a Short where a man makes the circles knowingly, with a plank. "Everyone is an alien" and "he was the alien" are taken.
+- New for it: `cow`, `mower`, `foilhat`, `wheat`, `board`, `number`, `bin`, `camera`, `screen`, `saucer`, `sandwich`, `cake`, `bunting`, `glow`; acts `mow`, `roost`; light and fx `tape`, fx `confetti`, place `farm`; Otis, June, Mr. Grubb, the visitor; sounds `mower`, `moo`, `rewind`.
+- Finished: `projects/unpaid/unpaid.mp4` (1080x1920, -16 LUFS). 3,218 frames took 41 minutes. Credits: 921 voice, 70 for three sounds. Checked at two frames a second: no black, frozen or silent stretch; voice at least 6 dB above the rest, 17 typical. Nobody has listened to the mix yet.
+
+Version 2 of it, "Except for One" (2026-12-25), is in `projects/circles` (not in git): 64 shots, 113 s, 265 wpm. The user found "I'm unpaid" unclear and the day-count sign on-the-nose, so the script was rewritten and approved ("Yes, go ahead"). Rule: aliens take whatever is inside a circle; twist: asleep, Otis was hiding every circle in town. Voice recorded, `--draft` and `--motion` checked, stills (`stills1-4.jpg`) and a rough `preview.mp4` (8 pictures a shot + voice) shown to the user. The user approved ("Yes, render it"); finished as `except_for_one.mp4` (49 min to render) and sent. Waiting for their notes. Edit its `shots.py`, which refuses any change to the approved words. Version 1 stays as `projects/unpaid/unpaid.mp4`.
+
+Third video, "The Fake Santa" (2026-12-25): `projects/fake_santa/script.txt` + `originality.json` (clear). Rule: Santa is a fake and only Theo notices. Twist: the real Santa came seven years ago because of Theo's letter, and was caught. Script approved after the ending was made clearer (Dad now says "There's no Santa"; only Theo still believes), voice recorded (1,286 credits, 145 s). 65 shots in its `shots.py`, which refuses changed words; `--draft`, `--hands`, `--motion` checked. Stills with the words (`sheets.py` makes `stills*.jpg`) and `preview.mp4` shown to the user, who asked to see lighting before anything final: that comes before every full render. Their five notes on that preview (crossed arms, truck into a house, camera leaving the speaker, string through the hat, mouths under the narrator) are fixed, turned into rules and measured by `scripts/watch.py`; now 66 shots. Older plans (`circles`, `unpaid`, `yellow_house`) were made before the speech rule: give their quotes a `talk` or `offscreen` before rendering them again. The user approved the second preview ("Yes, render it"); finished as `projects/fake_santa/fake_santa.mp4` (147 s, 1080x1920, -16 LUFS, 4,419 frames in 56 minutes) and sent. No black, frozen or silent stretch. Nobody has listened to the mix yet. Waiting for their notes. No Christmas sounds bought (sleigh bells, engine, skid): offer, ask first. Library originals were not committed; nothing from this video is.
+
 Next
-1. The user's notes on The Yellow House, then title and description for the upload (the user uploads).
+1. The user's notes on The Yellow House and The Only One Who Believes, then title and description for the uploads (the user uploads).
+2. Nothing from either video is committed; each push needs the user's yes.
 
 ## Narrator (chosen 2026-12-23)
 - ElevenLabs Adam, model `eleven_v3`, 1.3x tape-style speed-up (+4.5 semitones), pauses capped at 0.12 s, 265 wpm. These are the defaults of `scripts/voice.py`.

@@ -77,7 +77,61 @@ def furnish(plan):
             s["props"] = json.loads(json.dumps(out))
 
 
+def speech(plan):
+    """Which words of each shot are inside quotes, and who says them: a character with "talk": true (or [1], [2, 3]: which quotes of the shot).
+    A quote nobody in the picture says (a letter, a shout from the dark) needs "offscreen": true on the shot."""
+    inside = False
+    for i, s in enumerate(plan["shots"]):
+        quotes, k = [], 0
+        for w in [x.replace("\u201c", '"').replace("\u201d", '"') for x in spoken(s["say"])]:
+            said = inside or '"' in w
+            if w.strip("*").startswith('"') and not inside:
+                quotes.append([])
+                inside = True
+                w = w.strip("*")[1:]
+            elif inside and not quotes:
+                quotes.append([])
+            if said and bare(w):
+                quotes[-1].append(k)
+            if '"' in w:
+                inside = False
+            k += 1
+        s["quotes"] = quotes
+        who = {q: [n for n, c in s.get("cast", {}).items() if c.get("talk") and (c["talk"] is True or q + 1 in c["talk"])] for q in range(len(quotes))}
+        for q, names in who.items():
+            if len(names) != 1 and not s.get("offscreen"):
+                die("shot {}: {} says \"{}\". Give the one who says it \"talk\": true, or the shot \"offscreen\": true".format(
+                    i, "nobody" if not names else " and ".join(names), " ".join(spoken(s["say"])[j] for j in quotes[q]).strip('"')))
+        for n, c in s.get("cast", {}).items():
+            if c.get("talk") and not any(n in x for x in who.values()):
+                die("shot {}: {} has \"talk\" but says nothing in quotes; mouths move only on spoken dialogue, never under the narrator".format(i, n))
+        s["says"] = {q: names[0] for q, names in who.items() if names}
+
+
+def stay(plan, words):
+    """After the timing is known: when each mouth moves, and that the camera stays with whoever is speaking."""
+    k = 0
+    for i, s in enumerate(plan["shots"]):
+        for q, name in s["says"].items():
+            at = [((words[k + j][1] * FPS - s["start"]) / FPS, (words[k + j][2] * FPS - s["start"]) / FPS) for j in s["quotes"][q]]
+            joined = []
+            for a, b in at:
+                if joined and a - joined[-1][1] < .06:
+                    joined[-1][1] = round(b, 2)
+                else:
+                    joined.append([round(a, 2), round(b, 2)])
+            s["cast"][name].setdefault("words", []).extend(joined)
+            on = s.get("cam", {}).get("on")
+            for x in s.get("cam", {}).get("then", []):
+                t, new = x["when"] * s["frames"] / FPS, x.get("on", on)
+                if at[0][0] - .2 < t < at[-1][1] - .15 and new != on and new != name and (on == name or isinstance(new, str)):
+                    die("shot {}: the camera leaves {} for {} while {} is still speaking. Stay on the speaker: change only the size, angle or height".format(i, on, new, name))
+                on = new
+        k += len(spoken(s["say"]))
+
+
 def validate(plan):
+    speech(plan)
     beats = [s.get("beat") for s in plan["shots"]]
     order = [b for i, b in enumerate(beats) if i == 0 or b != beats[i - 1]]
     if order != PARTS:
@@ -166,7 +220,14 @@ def timeline(plan, folder):
         for x, key in cues(s):
             if isinstance(x[key], str):
                 x[key] = round(max(0, min(.98, ((words[k + cue_index(s, x[key])][1] - (.15 if key == "when" else 0)) * FPS - s["start"]) / s["frames"])), 4)  # the camera sets off early, to land on the word
+        for i, f in enumerate(s.get("fx", [])):  # an effect with a moment: "noclock:@word"
+            if ":@" in f:
+                name, cue = f.split(":")
+                s["fx"][i] = "{}:{:.4f}".format(name, ((words[k + cue_index(s, cue)][1]) * FPS - s["start"]) / s["frames"])
         k += len(spoken(s["say"]))
+    if "says" not in plan["shots"][0]:
+        speech(plan)
+    stay(plan, words)
     return info, [[w[0], w[1], w[2], "*" in m] for w, m in zip(words, marked)], ends[-1]
 
 
@@ -180,15 +241,27 @@ def cues(shot):
         for key in ("vanish", "appear"):
             if key in cfg:
                 yield cfg, key
+        for x in cfg.get("lift", []):
+            yield x, 0
+        for p in cfg.get("extras", []):
+            for key in ("tug", "sneeze"):
+                if len(p) > 1 and key in p[1]:
+                    yield p[1], key
+        if "spin" in cfg:
+            yield cfg["spin"], 1
+            yield cfg["spin"], 2
     for x in shot.get("cam", {}).get("then", []):
         yield x, "when"
     for x in shot.get("props", []):
         for y in (x, x.get("fly", {})):
-            for key in ("new", "wash", "when", "appear", "vanish"):
-                if key in y:
+            for key in ("new", "wash", "when", "appear", "vanish", "drop", "out", "pop", "wiggle", "sneeze", "open", "bump"):
+                if key in y and not isinstance(y[key], bool):
                     yield y, key
+        for y in x.get("path", []):
+            yield y, 0
     for x in shot.get("sfx", []):
         yield x, 1
+
 
 
 def bare(w):
@@ -229,7 +302,7 @@ def report(plan, words, total, info):
 
 def scene(shot):
     """What Blender needs for one shot, with every character written out in full."""
-    spec = {k: v for k, v in shot.items() if k in ("light", "place", "cast", "cam", "fx", "props", "frames")}
+    spec = {k: v for k, v in shot.items() if k in ("light", "place", "cast", "cam", "fx", "props", "frames", "clock")}
     spec["cast"] = {}
     for who, cfg in shot.get("cast", {}).items():
         full = lib.resolve(who, cfg)
@@ -252,7 +325,10 @@ def render(plan, folder, size, samples, draft, redo=None):
             s["dir"] = last[plain]  # library changed, but this shot was not listed: keep its frames
         last[plain] = s["dir"]
         spec.update(id=i, dir=s["dir"])
-        if draft and draft is not True:  # a number: that many evenly spaced frames, to check movement
+        if draft == "preview":  # every fourth picture of the real movement
+            spec["picks"] = s["picks"] = list(range(0, s["frames"], 4))
+            done = all(os.path.exists(os.path.join(s["dir"], "{:04d}.jpg".format(p))) for p in spec["picks"])
+        elif draft and draft is not True:  # a number: that many evenly spaced frames, to check movement
             spec["picks"] = s["picks"] = sorted({round(k * (s["frames"] - 1) / (draft - 1)) for k in range(draft)})
             done = all(os.path.exists(os.path.join(s["dir"], "{:04d}.jpg".format(p))) for p in spec["picks"])
         elif draft:
@@ -290,26 +366,29 @@ def render(plan, folder, size, samples, draft, redo=None):
 
 
 def hands(plan, folder):
-    """Builds every shot where someone holds something, without rendering, and reports items that are clipped, floating or hidden."""
+    """Builds every shot without rendering, and reports what a viewer would notice: held items (held.py), arms, mouths, speakers, camera moves, crashes (watch.py)."""
     jobs = []
     for i, s in enumerate(plan["shots"]):
-        if any(p[0] in ("in_hands", "baby") for c in scene(s)["cast"].values() for p in c["spec"]["pieces"]):
-            n = s["frames"]
-            jobs.append({**scene(s), "id": i, "dir": "", "picks": sorted({round(k * (n - 1) / 7) for k in range(8)})})
+        n = s["frames"]
+        said = [min(n - 1, round((a + (b - a) * q) * FPS)) for c in s.get("cast", {}).values() for a, b in c.get("words", []) for q in (.2, .8)]
+        jobs.append({**scene(s), "id": i, "dir": "", "picks": sorted({round(k * (n - 1) / 7) for k in range(8)} | set(said))})
     if not jobs:
         return []
     procs, t = [], time.time()
-    for k in range(min(2, len(jobs))):
+    lanes = min(3, len(jobs))
+    for k in range(lanes):
         path = os.path.join(folder, "hands{}.json".format(k))
-        json.dump({"size": [90, 160], "samples": 1, "check": True, "shots": jobs[k::2]}, open(path, "w"))
+        json.dump({"size": [90, 160], "samples": 1, "check": True, "shots": jobs[k::lanes]}, open(path, "w"))
         procs.append(subprocess.Popen(blender(path), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
     text = [p.communicate()[0] for p in procs]
     if any(p.returncode for p in procs):
         die("the held-item check failed:\n" + "\n".join(x[-1200:] for x, p in zip(text, procs) if p.returncode))
-    lines = sorted((x for y in text for x in y.splitlines() if x.startswith("HELD")), key=lambda x: int(x.split("shot ")[1].split(":")[0]))
+    lines = sorted((x for y in text for x in y.splitlines() if x.startswith(("HELD", "WATCH"))), key=lambda x: int(x.split("shot ")[1].split(":")[0]))
     print("\n".join(lines))
-    print("held items checked: {} in {:.0f} s".format(len(lines), time.time() - t))
-    return [x for x in lines if x.startswith("HELD BAD") and not plan["shots"][int(x.split("shot ")[1].split(":")[0])].get("held_ok")]
+    held, seen = sum(x.startswith("HELD") for x in lines), [x for x in lines if x.startswith("WATCH BAD")]
+    print("checked {} shots in {:.0f} s: {} held items, {} other problems".format(len(jobs), time.time() - t, held, len(seen)))
+    shot = lambda x: plan["shots"][int(x.split("shot ")[1].split(":")[0])]
+    return [x for x in lines if x.startswith("HELD BAD") and not shot(x).get("held_ok")] + [x for x in seen if x.split(": ")[1].split()[0].lower() not in shot(x).get("watch_ok", [])]
 
 
 def open_shot(plan, folder, which):
@@ -442,17 +521,17 @@ def mix(plan, total, folder):
     return path
 
 
-def assemble(plan, words, total, folder, mark=""):
+def assemble(plan, words, total, folder, mark="", name=None, size=(1080, 1920), step=1):
     seq = os.path.join(folder, "sequence")
     shutil.rmtree(seq, ignore_errors=True)
     os.makedirs(seq)
     k = 0
     for s in plan["shots"]:
         for i in range(s["frames"]):
-            os.symlink(os.path.join(s["dir"], "{:04d}.jpg".format(i)), os.path.join(seq, "{:05d}.jpg".format(k)))
+            os.symlink(os.path.join(s["dir"], "{:04d}.jpg".format(i // step * step)), os.path.join(seq, "{:05d}.jpg".format(k)))
             k += 1
     subs, audio = captions(words, total, folder), mix(plan, total, folder)
-    w, h = 1080, 1920
+    w, h = size
     chain = ("[0:v]scale={}:{}:flags=lanczos,format=gbrp,split[a][b];[b]lutrgb=r='clip((val-175)*3,0,255)':g='clip((val-175)*3,0,255)':b='clip((val-175)*3,0,255)',"
              "scale=iw/4:-2,gblur=sigma=9,scale={}:{}[g];[a][g]blend=all_mode=screen:all_opacity=0.28,"
              "scale=out_color_matrix=bt709:out_range=tv,format=yuv444p,eq=contrast=1.05:saturation=1.12,vignette=PI/11[v0]").format(w, h, w, h)
@@ -466,7 +545,7 @@ def assemble(plan, words, total, folder, mark=""):
                 w, h, FPS, d, f, s["start"] / FPS, n, last, n, n)
             last = "v{}".format(n)
     chain += ";[{}]ass={},format=yuv420p[v]".format(last, os.path.basename(subs))
-    out = os.path.abspath(os.path.join(folder, os.path.basename(os.path.abspath(folder)) + mark + ".mp4"))
+    out = os.path.abspath(os.path.join(folder, (name or os.path.basename(os.path.abspath(folder))) + mark + ".mp4"))
     subprocess.run([FF, "-y", "-v", "error", "-framerate", str(FPS), "-i", "sequence/%05d.jpg", "-i", os.path.basename(audio),
                     "-filter_complex", chain, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
                     "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -481,6 +560,7 @@ def main():
     p.add_argument("--check", action="store_true")
     p.add_argument("--draft", action="store_true")
     p.add_argument("--motion", action="store_true", help="eight small frames of every shot, to check movement before the full render")
+    p.add_argument("--preview", action="store_true", help="preview.mp4: small and rough (7 pictures a second), with the real voice, sound and captions, to show before the final render")
     p.add_argument("--hands", action="store_true", help="only check that everything held is gripped, not clipped, and visible")
     p.add_argument("--redo", help="after a library change, re-render only these shots, e.g. 0,12")
     p.add_argument("--open", metavar="SHOT", help="save one shot as a .blend and open it in Blender")
@@ -492,7 +572,7 @@ def main():
     furnish(plan)
     validate(plan)
     problem = originality(plan)
-    if problem and not (a.check or a.draft or a.motion or a.open or a.test):
+    if problem and not (a.check or a.draft or a.motion or a.preview or a.open or a.test):
         die(problem + "; see references/originality.md (--test renders a private test anyway)")
     if problem:
         print("NOT READY TO PUBLISH: " + problem)
@@ -506,8 +586,12 @@ def main():
     bad = hands(plan, folder)
     if a.hands:
         return
-    if bad and not (a.draft or a.motion):
-        die("fix the held items above first, or set \"held_ok\": true on a shot where it is meant")
+    if bad and not (a.draft or a.motion or a.preview):
+        die("fix the BAD lines above first; where it is meant, set \"held_ok\": true or \"watch_ok\": [\"camera\"] (the word after the shot number) on that shot")
+    if a.preview:
+        render(plan, folder, [360, 640], 10, "preview", None if a.redo is None else [int(x) for x in a.redo.split(",") if x])
+        assemble(plan, words, total, folder, name="preview", size=(540, 960), step=4)
+        return
     if a.motion:
         render(plan, folder, [216, 384], 4, 8)
         rows(plan, folder)

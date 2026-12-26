@@ -1,4 +1,9 @@
 {
+ "beam": {
+  "prompt": "alien tractor beam switching on, deep warm hum with a soft rising shimmer, no melody",
+  "seconds": 3.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
  "bell_toll": {
   "prompt": "single deep old town bell toll, close, long metallic ring, no music",
   "seconds": 3.5,
@@ -39,6 +44,16 @@
   "seconds": 1.0,
   "source": "ElevenLabs sound effects, paid plan"
  },
+ "moo": {
+  "prompt": "one short funny cow moo, close, dry, no music",
+  "seconds": 1.5,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "mower": {
+  "prompt": "old petrol push lawn mower engine running steadily, close, constant low hum, no music",
+  "seconds": 4.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
  "music_eerie": {
   "prompt": "75 BPM, 3/4 waltz, D minor: slow, slightly out-of-tune toy piano, hollow glassy pad, low drone, faint vinyl crackle, no drums",
   "seconds": 14.8,
@@ -52,6 +67,16 @@
  "music_warm": {
   "prompt": "warm emotional piano and soft strings, hopeful, gentle, no vocals, instrumental",
   "seconds": 14.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "quack": {
+  "prompt": "one short funny duck quack, close, dry",
+  "seconds": 1.0,
+  "source": "ElevenLabs sound effects, paid plan"
+ },
+ "rewind": {
+  "prompt": "video cassette tape rewinding fast, squeaky whirr, ends with a click, no music",
+  "seconds": 1.5,
   "source": "ElevenLabs sound effects, paid plan"
  },
  "rumble": {

@@ -35,9 +35,9 @@ A cast member without `eyes` (ember_king: black skin, dark ink would vanish) get
 
 ## 19 outfits (`library/outfits/outfits.json`)
 - street: hoodie tee jacket street racer grunge pleats techwear cozy
-- story: suit dress overalls worker school guard robe explorer cloak; bare (skin only)
+- story: suit dress overalls worker school guard robe explorer cloak pajamas; bare (skin only)
 An outfit = default colors + paint layers + 3D pieces. Recolor one with `colors` before making another.
-Pieces: tops: hood hem collar lapels buttons jacket cuffs tie bow apron straps plate pads. Legs: belt skirt (`pleats`) cargo baggy warmers hipchain. Feet: shoes sneakers boots. Neck and back: scarf bandana (hides the mouth) chain (`pendant` star moon cross drop) medal cape backpack. Head: beanie (`ears` cat or bear, `patch`) cap tophat crown straw wizard horns headband headphones clips (`at` [[angle, height, bar star ball heart]]) goggles glasses eyepatch ears beard (`low` .16 leaves the mouth free) moustache. In the hands (any act, the arms adapt): in_hands (`what` box shoe babyshoe bucket ribbon glove letter), baby (best with `carry`), brush. Worn: medals (`count`), hairbow; sneakers with `lost`: "Left" and the skin `sock` = one shoe gone. Scarf, cape, headband, bandana ends, tails and long hair swing by themselves.
+Pieces: tops: hood hem collar lapels buttons jacket cuffs tie bow apron straps plate pads. Legs: belt skirt (`pleats`) cargo baggy warmers hipchain. Feet: shoes sneakers boots. Neck and back: scarf bandana (hides the mouth) chain (`pendant` star moon cross drop) medal cape backpack. Head: beanie (`ears` cat or bear, `patch`) cap tophat crown straw wizard foil (`count` 2 = two stacked) partyhat horns headband headphones clips (`at` [[angle, height, bar star ball heart]]) goggles glasses eyepatch ears beard (`low` .16 leaves the mouth free) moustache. In the hands (any act, the arms adapt): in_hands (`what` box shoe babyshoe bucket ribbon glove letter mower cow sandwich foilhat clipboard (`lines` [[text, size, color]...])), baby (best with `carry`), brush. Worn: medals (`count`), hairbow, straws (bits of wheat), visitor (big eyes, feelers, three fingers); sneakers with `lost`: "Left" and the skin `sock` = one shoe gone. Scarf, cape, headband, bandana ends, tails and long hair swing by themselves.
 New hair style: a short function in `scripts/hair.py` built from `shell` (a hollow piece with a cut edge: gap, tip, gap, tip ... as angle and height), `spike`, `flicks`, `puff`, `back` (long, sways), `tail`, `sprout`. Shade is added by itself. Few big pieces beat many small ones.
 
 ## Sculpted hair (`library/hair/`)
@@ -64,13 +64,20 @@ Layer: `{"on": region, "side": side, "shape": shape, "color": "#..."}` plus opti
 - colors may be `$main`, `$trim`, `$skin`, `$hair`... from the character's outfit
 Face features are drawn on top of the skin. Eyes fill about y -0.4 to 0.05 on the head front, mouth at -0.5; put cheek marks at -0.45 to -0.7 and x 0.2 to 0.55; the hair covers above 0.3.
 
-## 52 acts (`scripts/people.py`)
+## 59 acts (`scripts/people.py`)
 - stand: idle talk freeze tense crossed hips think shrug look_around hold
 - move: walk run sneak trudge jump dance stomp push throw hover
 - show: holds a card facing us (`in_hands` letter, with `text`)
 - feel: cheer laugh weep tremble cower gasp facepalm hug wave clap bow
 - together: shoulder + perch (a child sits on their right shoulder, see `ride`; both faces show, unlike hug, where big bodies merge)
 - rescue: carry cradle carried (carried in someone's arms, see `ride`) lie cough flail (runs with arms up) tend (kneels over something)
+- light and ring: drift (weightless, with `lift`) ring (hand in hand, in a circle) offer (both hands out) scribe (draws with the `stick` piece, with `spin`) lead led (left / right arm out to hold a hand). Face `joytears`.
+- comedy: mow (pushes something while fast asleep) roost (sits and watches a show, leans in)
+- winter: saddle (rides, with the `mount` cow or behind someone) scoop (rides and holds a `sack` prop open at the side: put it .92 nearer to the camera) bound (tied up, with `ropelights`) balance (on something that tips) pull (drags a `cart`)
 - story: heave (throws a bucket) daub (paints a wall) whisper point reach sneeze kneel sit fall faint conjure
 Feet stay planted and steps match the distance travelled. Any act with `to` walks there. Combine two with `then_act`: [act, when 0-1]. `look_at`: another actor's name turns head and chest to them.
 New act: a short function returning angles; `hand` = [out, forward, up] puts a hand on a point. Then look at it with `preview.py --acts hero <act>`.
+
+## Added for "The Fake Santa"
+Cast: `theo` (12), `theo5` (the same at five), `pip` (little sister), `theodad`, `mrsbell`, `fake` (tracksuit, beard on a red string), `santa` (the real one). Outfits `santa`, `tracksuit`. Pieces for `extras`: `santahat`, `fakebeard` (`tug` moment, `down`, `caught`), `whiskers` (puffy moustache and brows), `belly`, `backsack` (`sneeze`), `ropelights`, `headantlers`, `mount` (the cow under a rider: `antlers`). `in_hands`: `toaster`, `sack`, `note`.
+A piece named in a shot's `extras` replaces the character's own piece of that name.

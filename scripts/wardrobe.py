@@ -326,6 +326,16 @@ def beanie(a, c):
         ball(.17, t, (0, 0, 5.4), h)
 
 
+def santahat(a, c):
+    """Red hat with a flopped-over tip."""
+    h, m, w = a.socket["Head"], mat(c.get("color", "#D2303A"), .85), mat("#FBF8F2", .95)
+    dome(m, h, lambda d: 4.82, .12, .12)
+    cone(.6, .36, .42, m, (.05, -.05, 5.3), (.1, .16, 0), h, 20)
+    cone(.37, .15, .5, m, (.3, -.1, 5.56), (.1, 1.0, 0), h, 16)
+    ball(.17, w, (.62, -.13, 5.6), h, n=14)
+    ring(.7, .13, w, (0, 0, 4.88), h, (1, 1, 1.15))
+
+
 def crown(a, c):
     h, m = a.socket["Head"], mat(c["color"], .3, .12, .3)
     N, v, f = 10, [], []
@@ -401,7 +411,8 @@ def eyepatch(a, c):
 
 def moustache(a, c):
     for s in (-1, 1):
-        tube(((s * .0, .62, 4.27), (s * .14, .64, 4.28), (s * .29, .56, 4.17 + .13 * c.get("curl", 0))), (.075, .012), .8, mat(c["color"], .85), a.socket["Head"], (0, .2, 1))
+        d = c.get("drop", 0)
+        tube(((s * .0, .62, 4.27 - d), (s * .14, .64, 4.28 - d), (s * .29, .56, 4.17 - d + .13 * c.get("curl", 0))), (.075, .012), .8, mat(c["color"], .85), a.socket["Head"], (0, .2, 1))
 
 
 def beard(a, c):
@@ -611,8 +622,8 @@ def sneakers(a, c):
             box((w * .5, .05, .035), k, (x, .16 + .11 * i, .335 - .012 * i), parent=up, bevel=.012)
 
 
-HATS = ("tophat", "cap", "beanie", "straw", "wizard")
-PIECES = {f.__name__: f for f in (hood, collar, lapels, buttons, jacket, cuffs, boots, shoes, skirt, belt, apron, straps, scarf, cape, tie, bow,
+HATS = ("santahat", "tophat", "cap", "beanie", "straw", "wizard", "foil")
+PIECES = {f.__name__: f for f in (hood, collar, lapels, buttons, jacket, cuffs, santahat, boots, shoes, skirt, belt, apron, straps, scarf, cape, tie, bow,
                                   pads, plate, backpack, medal, tophat, cap, beanie, crown, straw, wizard, horns, headband, goggles, glasses,
                                   eyepatch, moustache, beard, ears, bandana, headphones, clips, chain, hipchain, cargo, baggy, warmers, hem, sneakers)}
 PIECES.update(HELD)

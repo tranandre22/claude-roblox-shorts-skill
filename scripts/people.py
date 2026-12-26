@@ -39,6 +39,8 @@ def both(**k):
 # Body: lean (+ forward), twist (+ to its left), side (+ to its right), hips (lean of the hips), bob / sway / shift (hips up, right, forward),
 #       nod (+ down), yaw (+ to its left), tip (head sideways), rise (whole body up), pitch (whole body, + = onto its back), spin.
 # Arms, R and L: raise (forward and up), out, in (across the chest once raised), roll, elbow, wrist; or hand = [out, forward, up] to touch a point.
+# A hand in front of the body needs a bent elbow: a point too far across straightens the arm (stage.py prints ARM BAD). To fold the arms, also give
+# bend = [out, forward, up] for the elbow, pinch / push to bring the shoulder in and forward, and longer (share) for the forearm.
 # Feet, R and L: x (out), y (forward), z (up), toe (+ = toes up).
 def idle(t, n):
     b, s = sin(t * 2.4 + n), wobble(t, n, .22)
@@ -81,7 +83,7 @@ def trudge(t, n):
 
 
 def hold(t, n):
-    return {"bob": -.04 + .015 * sin(t * 2.5), "nod": 17, "tip": 4 * sin(t * 1.5), "lean": 5, **both(hand=[.26, 1.05, 2.78 + .03 * sin(t * 2.5)])}
+    return {"bob": -.04 + .015 * sin(t * 2.5), "nod": 17, "tip": 4 * sin(t * 1.5), "lean": 5, **both(hand=[.26, 1.0, 2.86 + .03 * sin(t * 2.5)], bend=[1.1, .5, 3.02], pinch=.15)}
 
 
 def show(t, n):
@@ -117,7 +119,7 @@ def tense(t, n):
 
 
 def hug(t, n):
-    return {"lean": 9, "nod": 4, "tip": 9, "bob": -.05, "sway": .05 * sin(t * 2.2), **both(hand=[.0, 1.2, 3.05 + .02 * sin(t * 2)])}
+    return {"lean": 9, "nod": 4, "tip": 9, "bob": -.05, "sway": .05 * sin(t * 2.2), **both(hand=[.05, 1.15, 3.1 + .02 * sin(t * 2)], bend=[1.05, .72, 3.2], pinch=.2, push=.1, longer=.25)}
 
 
 def cheer(t, n):
@@ -139,7 +141,7 @@ def jump(t, n):
 
 
 def think(t, n):
-    return {"nod": 7, "tip": 9, "yaw": -11 + 4 * sin(t * 1.4), "sway": -.09, "side": -3, "Rhand": [.2, .86, 3.62], "Lhand": [-.12, .72, 3.0], "Rwrist": -30 + 8 * sin(t * 5)}
+    return {"nod": 7, "tip": 9, "yaw": -11 + 4 * sin(t * 1.4), "sway": -.09, "side": -3, "Rhand": [.2, .86, 3.62], "Lhand": [-.1, .76, 2.92], "Lbend": [.86, .52, 2.98], "Lpinch": .32, "Lpush": .1, "Llonger": .2, "Rwrist": -30 + 8 * sin(t * 5)}
 
 
 def facepalm(t, n):
@@ -154,7 +156,9 @@ def shrug(t, n):
 
 def crossed(t, n):
     b = sin(t * 2.2 + n)
-    return {"lean": -4, "nod": -3 + 1.5 * b, "bob": -.02 + .012 * b, "Rhand": [-.4, .8, 3.0], "Lhand": [-.4, .66, 2.8], "Rx": .1, "Lx": .1, "tip": 3}
+    # upper arms down at the sides, elbows bent, forearms level across the chest: one hand on the other arm, one tucked under
+    return {"lean": -4, "nod": -3 + 1.5 * b, "bob": -.02 + .012 * b, **both(pinch=.38, push=.16, longer=.32), "Rhand": [-.42, 1.02, 3.22], "Rbend": [.78, .74, 3.12], "Lhand": [-.3, .74, 2.9], "Lbend": [.86, .52, 2.98],
+            "Rx": .1, "Lx": .1, "tip": 3}
 
 
 def hips(t, n):
@@ -164,7 +168,7 @@ def hips(t, n):
 
 def laugh(t, n):
     b = abs(sin(t * 11))
-    return {"lean": -9 + 7 * b, "nod": -13 + 8 * b, "bob": -.07 * b, "hunch": .07 * b, "Rhand": [.2, .74, 2.78], "Lraise_": 14, "Lout": 14, "Lelbow": 72, "talking": 1}
+    return {"lean": -9 + 7 * b, "nod": -13 + 8 * b, "bob": -.07 * b, "hunch": .07 * b, "Rhand": [.2, .82, 2.82], "Rbend": [1.0, .46, 2.98], "Rpinch": .2, "Lraise_": 14, "Lout": 14, "Lelbow": 72}
 
 
 def weep(t, n):
@@ -196,7 +200,7 @@ def bow(t, n):
 
 def clap(t, n):
     k = abs(sin(t * 11))
-    return {"bob": -.03 + .03 * k, "nod": -4 + 4 * k, "tip": 5 * sin(t * 3), **both(hand=[.08 + .38 * k, 1.05, 3.05])}
+    return {"bob": -.03 + .03 * k, "nod": -4 + 4 * k, "tip": 5 * sin(t * 3), **both(hand=[.1 + .36 * k, 1.02, 3.1], bend=[1.1 + .1 * k, .56, 3.06], pinch=.18, push=.08, longer=.12)}
 
 
 def dance(t, n):
@@ -268,7 +272,7 @@ def cradle(t, n):
 
 def carried(t, n):
     s = sin(t * 9)
-    return {"pitch": 74, "knock": 1, "nod": 16 + 2 * s, "yaw": -34, "tip": 4, "Rhand": [-.1, .66, 2.5], "Lhand": [.0, .66, 2.75], "Ry": -.95 + .06 * s, "Rz": .62, "Ly": -.75 - .06 * s, "Lz": .5,
+    return {"pitch": 74, "knock": 1, "nod": 16 + 2 * s, "yaw": -34, "tip": 4, "Rhand": [-.1, .74, 2.62], "Rbend": [.92, .42, 2.95], "Lhand": [.0, .9, 2.95], "Lbend": [.95, .5, 3.02], **both(pinch=.3, longer=.2), "Ry": -.95 + .06 * s, "Rz": .62, "Ly": -.75 - .06 * s, "Lz": .5,
             "Rtoe": -30, "Ltoe": -30}
 
 
@@ -324,21 +328,93 @@ def flail(t, n):
     return {"stride": "run", "lean": 9, "nod": -12, "swing": 0, "yaw": 9 * s, "Rraise_": 152 + 20 * s, "Lraise_": 152 - 20 * s, **both(out=24, elbow=30)}
 
 
-ACTS = {f.__name__: f for f in (idle, talk, freeze, tremble, walk, run, sneak, trudge, hold, show, point, sneeze, reach, wave, tense, hug, cheer, jump, think, facepalm,
+def mow(t, n):
+    """Walking behind something while fast asleep: chin on the chest, swaying."""
+    return {"stride": "walk", "lean": 4, "swing": 0, "nod": 13 + 3 * sin(t * 1.7), "tip": 9 * sin(t * 1.3 + n), "bob": -.05, **both(raise_=40, elbow=40)}
+
+
+def roost(t, n):
+    """Sitting still with the hands on the knees, listening or watching a show; leans in after a second."""
+    k = ease((t - .5) / .8)
+    return {**sit(t, n), "lean": 5 + 9 * k, "nod": 2 - 6 * k}
+
+
+def drift(t, n):
+    """Weightless: hanging in a beam of light with loose arms and legs. Height comes from the actor's `lift`."""
+    b, q = sin(t * 2.1 + n), sin(t * 1.7 + n * 2)
+    return {"nod": -9 + 4 * b, "lean": -4 + 4 * q, "side": 5 * q, "tip": 5 * b, **both(raise_=24 + 9 * b, out=62 + 8 * q, elbow=24, wrist=-14, toe=-44), "Ry": .18, "Rz": .22 + .06 * b, "Ly": -.16, "Lz": .1 - .06 * b}
+
+
+def ring(t, n):
+    """Dancing in a circle, hand in hand: arms low and wide, small hops."""
+    h = abs(sin(t * 6.4))
+    return {"rise": .16 * h, "bob": -.1 * (1 - h), "nod": -7, "side": 4 * sin(t * 6.4), **both(raise_=10, out=72 + 4 * sin(t * 6.4), elbow=4, toe=-12 * h), "Ry": .2 * sin(t * 6.4), "Ly": -.2 * sin(t * 6.4)}
+
+
+def offer(t, n):
+    """Holds both hands out, low, to take someone else's."""
+    return {"lean": 6, "nod": 5, "bob": -.04 + .01 * sin(t * 2), **both(hand=[.42, 1.75, 2.75 + .03 * sin(t * 2.2)])}
+
+
+def scribe(t, n):
+    """Draws on the ground with a stick (piece `stick`) while turning; use with `spin`."""
+    return {"lean": 15, "nod": 12, "bob": -.16, "Ry": .3, "Ly": -.3, "Rhand": [.35, 1.35, 2.5], "Lraise_": -14, "Lout": 38, "Lelbow": 30}
+
+
+def lead(t, n):
+    """Holds someone's hand: the left arm (screen right) out to the side and a little up."""
+    return {**idle(t, n), "Lraise_": 6, "Lout": 58, "Lelbow": 6}
+
+
+def led(t, n):
+    """The other one: the right arm out to the side."""
+    return {**idle(t, n), "Rraise_": 6, "Rout": 58, "Relbow": 6}
+
+
+def saddle(t, n):
+    """Riding an animal (piece `mount`, or sitting behind someone who has it), a leg on each side."""
+    b = sin(t * 7)
+    return {"bob": -1.05 + .04 * b, "lean": 7 + 2 * b, "nod": 2, "knock": 1, **both(hand=[.45, 1.05, 2.7 + .04 * b], x=.95, y=.3, z=.1, toe=8)}
+
+
+def scoop(t, n):
+    """Riding, and holding a sack open at the right side."""
+    return {**saddle(t, n), "Rhand": [1.95, .35, 2.75 + .05 * sin(t * 7)], "side": 5}
+
+
+def bound(t, n):
+    """Tied up: arms pressed to the sides, wriggling a little."""
+    s = sin(t * 5 + n)
+    return {"side": 3 * s, "twist": 4 * sin(t * 3.3), "nod": 3, "tip": 3 * s, **both(raise_=0, out=1, elbow=3)}
+
+
+def balance(t, n):
+    """Trying not to fall: arms out, tipping."""
+    s = sin(t * 5.5 + n)
+    return {"side": 9 * s, "tip": -7 * s, "bob": -.22 + .03 * sin(t * 9), "nod": 9, **both(out=74, elbow=14), "Rraise_": 10 + 18 * s, "Lraise_": 10 - 18 * s, "Rx": .25, "Lx": .25}
+
+
+def pull(t, n):
+    """Leaning into a heavy load dragged behind."""
+    return {"stride": "walk", "lean": 24, "nod": -10, "swing": 0, **both(raise_=-34, out=14, elbow=10)}
+
+
+ACTS = {f.__name__: f for f in (saddle, scoop, bound, balance, pull, idle, talk, freeze, tremble, walk, run, sneak, trudge, hold, show, point, sneeze, reach, wave, tense, hug, cheer, jump, think, facepalm,
                                 shrug, crossed, hips, laugh, weep, cower, stomp, look_around, bow, clap, dance, push, throw, fall, kneel, sit, faint, hover,
-                                conjure, gasp, carry, cradle, carried, perch, shoulder, lie, heave, daub, cough, whisper, tend, flail)}
+                                conjure, gasp, carry, cradle, carried, perch, shoulder, lie, heave, daub, cough, whisper, tend, flail, mow, roost, drift, ring, offer, scribe, lead, led)}
 
 # spring speed (Hz) per number: heavy parts slow, hands fast
 SPEED = {"lean": 4, "twist": 4, "side": 4, "bob": 6, "sway": 4, "shift": 5, "nod": 4.5, "yaw": 4.5, "tip": 4, "hunch": 6, "raise_": 5, "out": 5, "in": 5, "roll": 5, "elbow": 4.2,
-         "wrist": 4, "x": 7, "y": 7}
+         "wrist": 4, "x": 7, "y": 7, "pinch": 5, "push": 5, "longer": 5}
 BODY = ["lean", "twist", "side", "bob", "sway", "shift", "nod", "yaw", "tip", "hunch", "rise", "pitch"]
-LIMB = ["raise_", "out", "in", "roll", "elbow", "wrist", "fan", "x", "y", "z", "toe"]
+LIMB = ["raise_", "out", "in", "roll", "elbow", "wrist", "fan", "x", "y", "z", "toe", "pinch", "push", "longer"]
 CHANNELS = BODY + [s + k for s in "RL" for k in LIMB]
 SHOULDER, ELBOW, HAND = Vector((1, 0, 3.76)), Vector((1.4, 0, 3.03)), Vector((1.4, 0, 2.15))
-SOLVED = {}
+SOLVED, BENT = {}, {}
 # Where the hands go for each held thing (out, forward, up), whatever the act, so nothing floats or sinks into an arm. sets.in_hands puts
 # the thing against them. Acts in OWN_GRIP move the hands themselves, but as far apart as the grip.
-GRIP = {"box": (1.3, 1.2, 2.95), "bucket": (1.08, 1.15, 2.9), "letter": (.66, 1.08, 2.8), "baby": (.7, 1.15, 2.4)}
+GRIP = {"box": (1.3, 1.2, 2.95), "bucket": (1.08, 1.15, 2.9), "letter": (.66, 1.08, 2.8), "baby": (.7, 1.15, 2.4),
+        "mower": (.72, 1.2, 2.7), "cow": (1.42, 1.3, 2.7), "wheel": (1.2, 1.2, 2.75), "toaster": (1.02, 1.2, 2.75), "sack": (1.5, 1.2, 2.9), "note": (.86, 1.1, 2.85), "clipboard": (1.05, 1.08, 2.75)}
 SMALL, OWN_GRIP = (.6, 1.15, 2.85), ("heave",)
 SEAT = (.58, .02, 1.36)  # where someone sits on a shoulder: out, forward, up, in metres for a size 1 carrier
 
@@ -346,6 +422,45 @@ SEAT = (.58, .02, 1.36)  # where someone sits on a shoulder: out, forward, up, i
 def arm_matrix(p):
     r, o, i, roll = (math.radians(x) for x in p)
     return Matrix.Rotation(i, 3, "Z") @ Matrix.Rotation(r, 3, "X") @ Matrix.Rotation(-o, 3, "Y") @ Matrix.Rotation(roll, 3, "Z")
+
+
+def bend(hand, elbow, pinch, push, longer):
+    """Arm angles for a hand and an elbow that both have a place: arms folded in front of the body."""
+    key = tuple(round(x, 2) for x in (*hand, *elbow, pinch, push, longer))
+    if key not in BENT:
+        at, upper, lower = SHOULDER + Vector((-pinch, push, 0)), ELBOW - SHOULDER, (HAND - ELBOW) * (1 + longer)
+
+        def cost(p):
+            m = arm_matrix(p[:4])
+            e = at + m @ upper
+            return (e - Vector(elbow)).length_squared + 1.5 * (e + m @ Matrix.Rotation(math.radians(p[4]), 3, "X") @ lower - Vector(hand)).length_squared + 1e-7 * sum(x * x for x in p)
+
+        best = None
+        for start in ([40, 10, 0, 60, 90], [40, 10, 30, 90, 90], [20, 0, 0, 90, 80]):
+            p, step = list(start), 30.0
+            c = cost(p)
+            while step > .2:
+                moved = False
+                for i in range(5):
+                    for d in (step, -step):
+                        q = list(p)
+                        q[i] += d
+                        if (k := cost(q)) < c:
+                            p, c, moved = q, k, True
+                if not moved:
+                    step /= 2
+            best = min(best or (c, p), (c, p))
+        BENT[key] = best[1]
+    return BENT[key]
+
+
+def stiff(p):
+    """Straight arms laid across the body: the frame numbers of one moment, or None when fine. A hand in front of the body needs a bent elbow."""
+    for s in "RL":
+        m = arm_matrix((p[s + "raise_"], p[s + "out"] + p[s + "fan"] * .3, p[s + "in"], p[s + "roll"]))
+        at = SHOULDER + Vector((-p[s + "pinch"], p[s + "push"], 0)) + m @ (ELBOW - SHOULDER + Matrix.Rotation(math.radians(max(0, p[s + "elbow"])), 3, "X") @ (HAND - ELBOW) * (1 + p[s + "longer"]))
+        if at.x < .3 and at.y < 1.25 and 2.2 < at.z < 3.9 and p[s + "elbow"] < 60:
+            return round(p[s + "elbow"])
 
 
 def solve(hand):
@@ -392,7 +507,7 @@ class Actor:
         self.name, self.cfg, self.spec, self.frames = name, cfg, cfg["spec"], frames
         self.size, self.dur = self.spec["size"], frames / FPS
         self.seed = sum(map(ord, name))
-        self.swing = []
+        self.swing, self.live = [], []  # live: (object, function(object, t, u)) for worn things that move by themselves
         self.root = empty()
         self.root.name = name
         self.root.scale = [self.size] * 3
@@ -485,7 +600,25 @@ class Actor:
             a, k = by.heading(), 1.0 * self.size
             return by.place(u) + Vector((sin(a), -cos(a))) * .46 * by.size + Vector((cos(a), sin(a))) * k
         a = Vector(self.cfg.get("at", [0, 0]))
+        if "around" in self.cfg:  # [x, y, degrees]: carried round a point during the shot
+            x, y, deg = self.cfg["around"]
+            q, d = math.radians(deg) * u, a - Vector((x, y))
+            return Vector((x + d.x * cos(q) - d.y * sin(q), y + d.x * sin(q) + d.y * cos(q)))
         return a.lerp(Vector(self.cfg.get("to", a)), u)
+
+    def height(self, t):
+        """`lift`: [[moment, metres above the ground, seconds to get there], ...]; falling speeds up, rising eases."""
+        z = 0
+        for when, to, secs in self.cfg.get("lift", []):
+            q = t - when * self.dur
+            k = min(1, max(0, q / secs)) if secs else float(q >= 0)
+            z += (to - z) * (k * k if to < z else k * k * (3 - 2 * k))
+        return z
+
+    def wheel(self, u):
+        """Degrees turned so far by `around` and `spin` ([degrees, from moment, to moment])."""
+        deg, a, b = self.cfg.get("spin", [0, 0, 1])
+        return self.cfg.get("around", [0, 0, 0])[2] * u + deg * min(1, max(0, (u - a) / max(.001, b - a)))
 
     def perched(self):
         return self.cfg.get("act") == "perch"
@@ -510,7 +643,7 @@ class Actor:
         out, y, z = GRIP.get(self.item, SMALL)
         if act in OWN_GRIP:
             return {**p, **{s + "hand": [out, *p[s + "hand"][1:]] for s in "RL"}}
-        p = {k: v for k, v in p.items() if not (k[0] in "RL" and k[1:] in ("raise_", "out", "in", "roll", "elbow", "wrist", "fan", "hand"))}
+        p = {k: v for k, v in p.items() if not (k[0] in "RL" and k[1:] in ("raise_", "out", "in", "roll", "elbow", "wrist", "fan", "hand", "bend", "pinch", "push", "longer"))}
         return {**p, "swing": 0, **both(hand=[out, y, z + .02 * sin(t * 2.5)])}
 
     def plan(self):
@@ -540,9 +673,9 @@ class Actor:
             if self.item:
                 p = self.grip(p, now[0], t)
             for s in "RL":
-                hand = p.pop(s + "hand", None)
+                hand, elbow = p.pop(s + "hand", None), p.pop(s + "bend", None)
                 if hand:
-                    q = solve(hand)
+                    q = bend(hand, elbow, p.get(s + "pinch", 0), p.get(s + "push", 0), p.get(s + "longer", 0)) if elbow else solve(hand)
                     p.update({s + "raise_": q[0], s + "out": q[1], s + "in": q[2], s + "roll": q[3], s + "elbow": q[4]})
             for s in "RL":  # the left arm mirrors the right
                 p[s + "x"] = p.get(s + "x", 0)
@@ -601,8 +734,9 @@ class Actor:
                 frame[k] += q * g * sin(t * f + g)
             near = [t - b for b in blinks if 0 <= t - b < .15]
             frame["blink"] = 0 if still else max(p.get("blink", 0), (.7 if near[0] < .03 or near[0] > .11 else 1) if near else 0)
-            chat = p.get("talking", 0) or now[0] == "talk" or c.get("talk")
-            frame["talk"] = max(p.get("gape", 0), abs(sin(t * 13 + n)) * (.5 + .5 * sin(t * 5.3 + n) ** 2) if chat else 0)
+            # the mouth moves only on this person's own quoted words (make.py works out when); `gape` is a sneeze
+            word = next((x for x in c.get("words", []) if x[0] <= t < x[1]), None)
+            frame["talk"] = max(p.get("gape", 0), .15 + .85 * abs(cos((t - word[0]) * 10)) if word else 0)
             for j, (o, f, chained) in enumerate(self.swing):
                 back = -(min(62, speed * 9) if trip or now[0] == "run" else 0) - (25 if now[0] == "run" and not trip else 0) - 5 * (1 + sin(t * 2.1 + j))
                 back *= -1  # + swings towards the rig's front, so trailing cloth is negative below
@@ -619,7 +753,7 @@ class Actor:
             frame["swing"] = [(s[0], s[1]) for s in sway]
             if i >= 0:
                 out.append(frame)
-        self.track = out
+        self.track, self.stretchy = out, any(f["Rlonger"] or f["Llonger"] for f in out)
 
     def turn(self, key, m):
         pb, rest = self.bones[key]
@@ -643,8 +777,8 @@ class Actor:
         if by:
             by.pose(t, u)
             lift += (SEAT[2] * by.size if self.perched() else .86 * by.size) + by.track[min(self.frames - 1, max(0, round(t * FPS)))]["bob"] * K - (0 if self.perched() else .1 * self.size)
-        self.root.location = (pos.x, pos.y, lift)
-        self.root.rotation_euler = (0, 0, self.heading())
+        self.root.location = (pos.x, pos.y, lift + self.height(t))
+        self.root.rotation_euler = (0, 0, self.heading() + rad(self.wheel(u)))
         self.arm.rotation_euler = (rad(p["pitch"]), 0, pi)
         # hips never rise higher than the planted feet can reach
         up = p["bob"]
@@ -665,12 +799,16 @@ class Actor:
             self.turn(s + "upper", a)
             self.turn(s + "lower", e)
             self.turn(s + "hand", h)
-            self.move(s + "upper", (0, 0, p["hunch"]))
+            self.bones[s + "lower"][0].scale = (1, 1 + p[s + "longer"], 1)  # the forearm stretches, the hand keeps its size
+            self.bones[s + "hand"][0].scale = (1, 1 / (1 + p[s + "longer"]), 1)
+            self.move(s + "upper", (-m * p[s + "pinch"], p[s + "push"], p["hunch"]))
             self.move(s + "foot", (m * p[s + "x"], p[s + "y"], p[s + "z"]))
             self.turn(s + "foot", rot(rad(p[s + "toe"]), 3, "X"))
         for (o, _, _), (x, z) in zip(self.swing, p["swing"]):
             k = o.get("calm", 1)  # long hair swings less than cloth
             o.rotation_euler = (rad(max(-95, min(95, x if o.location.y > .3 else -x))) * k, rad(z) * k, 0)
+        for o, move in self.live:
+            move(o, t, u)
         self.face.pose(t, self.dur, p["blink"], p["talk"])
         v, ap = self.cfg.get("vanish"), self.cfg.get("appear")
         self.on = (v is None or u < v) and (ap is None or u >= ap)
@@ -683,8 +821,13 @@ class Actor:
             pb.keyframe_insert("rotation_quaternion", frame=i)
             if key == "torso" or key.endswith("foot") or key.endswith("upper"):
                 pb.keyframe_insert("location", frame=i)
+            if key[1:] in ("lower", "hand") and self.stretchy:
+                pb.keyframe_insert("scale", frame=i)
         for o, *_ in self.swing:
             o.keyframe_insert("rotation_euler", frame=i)
+        for o, _ in self.live:
+            for path in ("location", "rotation_euler", "scale"):
+                o.keyframe_insert(path, frame=i)
         if self.on != self.visible:
             self.visible = self.on
             for o in self.root.children_recursive:

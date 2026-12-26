@@ -37,3 +37,23 @@
 - Two blocky bodies hugging read as one lump and hide both faces: stack them instead (shoulder ride) or stand them apart.
 - Held items were the user's most repeated note (card, ribbon, glove cut by the hands; a box floating while its owner walked). Items used to sit at a fixed spot whatever the arms did. Now every act grips the item: big things between the hands, small ones in front of them, and `--hands` measures it. Small items also stay above the captions (61-71% of the way down).
 - Never run two previews of the same project at once: they overwrite each other's job file.
+- Comedy runs on callbacks: each odd thing planted early (two hats, the lawn, the cow, the sandwich, "I don't own a mower") pays off twice, once for the false ending and once for the real one. Cut the music for the two shots around the turn.
+- Seen from high up, a field needs `"shade": false`, a pale `ground` and light `day`; otherwise the stalks' shadows hide the pattern.
+- Someone hiding in the background: check that they show beside the main character in every camera stop, raised arms included. About 2.3 across at 2.6-6 metres back works in a `full` shot.
+- A picture on a screen can be a finished still of our own video. Use a new file name whenever it changes: the cache does not look inside pictures.
+- Numbers that replace each other on a sign: put the next one slightly in front instead of using `vanish`, or the sign is blank for a moment.
+- A long effect that starts on the last word of a shot (the moo) runs over the next line: -8 or lower. At 0 dB it covered the voice.
+- The user on The Only One Who Believes, version 1 (2026-12-25): liked it, but the last line ("I'm unpaid") did not make sense at once, and the "Days since Otis saw an alien" sign was too on-the-nose. They want stories that are clear and still have depth and real stakes, not only jokes; suggested flashbacks of earlier encounters and things that disappear. So: the ending must be understood on first hearing, without a prop that explains the joke, and something the hero loves must be at risk.
+- Show the script for approval before recording anything. Before that, let someone who has not seen it read it cold and say what happened, what confused them and when they guessed the twist.
+- Originality, 2026-12-25: "lights in town are stolen or must stay on or off" is crowded; "everything round is missing" was free.
+- Before a long render, show the user stills with the words under them and a rough preview (the `--motion` pictures timed to the voice): they said yes from that.
+- A camera move that lands on the last word of a shot is never seen: start it two or three words earlier. The face that matters needs half a second at rest.
+- A light beam seen from inside washes everything out: `dim` .05 for a crowd, .1 for one person. Its hum covers the voice above -5 dB.
+- The final caption sits 61-71% down: in the last, widest framing keep the face above it.
+- The user on The Fake Santa's first ending (2026-12-25): "The grown-ups still don't believe me about Santa" confused them, because it was not clear what each person believes now. If an ending is about belief, let someone say theirs out loud ("There's no Santa"), then the hero's.
+- They want to see stills and lighting before the final render, every time.
+- The user on The Fake Santa's rough preview (2026-12-25), all five now rules in SKILL.md and measured by `make.py --hands`: arms crossed with straight elbows look wrong; the truck drove straight into a house (they suggested a road); the camera left the speaker for a bystander and came back; the beard string cut through the hat; mouths moved while the narrator spoke.
+- Why the mouths moved: `talk` ran through the whole shot, "He said," included, and the blink pictures of open-mouthed faces had a shut mouth, so every blink looked like speech. A blink picture must keep the mouth of its face.
+- A hand target further than about 1.5 from the shoulder straightens the arm. Fold arms with an elbow target, the shoulders pulled in, and the forearm a third longer.
+- A new time or place inside one sentence pair ("Everybody loves him. Then one Christmas Eve...") is better as a cut than as a whip past the people of the first half.
+- A character's face goes dark in front of a lit doorway: stand them half a metre out of the house's shadow.

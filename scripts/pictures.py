@@ -254,7 +254,7 @@ def finish(job):
     path = os.path.join(ART, "faces", group, name)
     save(build(group, eyes, brows, lips, add), path + ".png")
     save(build(group, eyes, brows, "laugh" if lips == "laugh" else "talk", add), path + "~talk.png")
-    save(build(group, "06", brows, "neutral" if lips in ("laugh", "gasp", "shout") else lips, add, .022), path + "~blink.png")
+    save(build(group, "06", brows, lips, add, .022), path + "~blink.png")  # the same lips: a mouth that shuts on a blink looks like speech
 
 
 def main():

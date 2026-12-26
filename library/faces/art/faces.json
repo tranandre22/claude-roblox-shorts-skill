@@ -7,6 +7,7 @@
   "grin": ["11", "11", "grin"],
   "sad": ["12", "12", "frown"],
   "cry": ["12", "12", "wavy", "tears"],
+  "joytears": ["arcs", "12", "smile", "tears", "blush"],
   "worried": ["12", "12", "wavy"],
   "angry": ["09", "09", "shout"],
   "determined": ["15", "15", "neutral"],
